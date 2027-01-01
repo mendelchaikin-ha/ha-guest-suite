@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import deque
 import hashlib
+from html import escape
 from http import HTTPStatus
 import json
 import math
@@ -20,6 +21,8 @@ from typing import Any
 from aiohttp import web
 
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.media_player import MediaPlayerEntityFeature as Media
+from homeassistant.components.vacuum import VacuumEntityFeature as Vacuum
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
@@ -29,8 +32,10 @@ from .const import (
     ALLOWED_DOMAINS,
     CONF_ENTITIES,
     CONF_LABELS,
+    CONF_LOGO,
     CONF_MAX_TEMP,
     CONF_MIN_TEMP,
+    CONF_STYLESHEET,
     CONF_TITLE,
     CONF_WELCOME,
     CONTROL_DOMAINS,
@@ -39,11 +44,26 @@ from .const import (
 )
 from .stays import StayManager
 
+SWITCHED = ("light", "switch", "fan", "input_boolean")
 HEADERS = {
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
     "X-Robots-Tag": "noindex, nofollow",
     "X-Content-Type-Options": "nosniff",
+}
+
+
+# command: (feature the device needs, service)
+MEDIA_COMMANDS = {
+    "play": (Media.PLAY, "media_play"),
+    "pause": (Media.PAUSE, "media_pause"),
+    "next": (Media.NEXT_TRACK, "media_next_track"),
+    "previous": (Media.PREVIOUS_TRACK, "media_previous_track"),
+}
+VACUUM_COMMANDS = {
+    "start": (Vacuum.START, "start"),
+    "pause": (Vacuum.PAUSE, "pause"),
+    "dock": (Vacuum.RETURN_HOME, "return_to_base"),
 }
 
 
@@ -80,6 +100,14 @@ def _temp_range(manager: StayManager, state: State) -> tuple[float, float]:
     return low, high
 
 
+def _features(state: State) -> int:
+    return int(state.attributes.get("supported_features") or 0)
+
+
+def _offered(state: State, commands: dict) -> list[str]:
+    return [c for c, (need, _) in commands.items() if _features(state) & need]
+
+
 def describe_entity(manager: StayManager, entity_id: str, label: str | None) -> dict:
     state = manager.hass.states.get(entity_id)
     domain = entity_id.split(".")[0]
@@ -110,6 +138,15 @@ def describe_entity(manager: StayManager, entity_id: str, label: str | None) -> 
             fan=attrs.get("fan_mode"),
             fans=attrs.get("fan_modes") or [],
         )
+    elif domain == "media_player":
+        out["commands"] = _offered(state, MEDIA_COMMANDS)
+        out["playing"] = " by ".join(
+            str(attrs[k]) for k in ("media_title", "media_artist") if attrs.get(k)
+        )
+        if _features(state) & Media.VOLUME_SET and attrs.get("volume_level") is not None:
+            out["volume"] = round(attrs["volume_level"] * 100)
+    elif domain == "vacuum":
+        out["commands"] = _offered(state, VACUUM_COMMANDS)
     elif domain in ("sensor", "binary_sensor"):
         out["unit"] = attrs.get("unit_of_measurement", "")
     return out
@@ -123,13 +160,29 @@ def build_call(
     state = manager.hass.states.get(entity_id)
     if domain not in CONTROL_DOMAINS or state is None:
         raise BadCommand
-    if domain != "climate" and command in ("on", "off"):
+    if domain in SWITCHED and command in ("on", "off"):
         return domain, f"turn_{command}", {}
+    if domain == "lock" and command in ("lock", "unlock"):
+        return domain, command, {}
+    for kind, commands in (
+        ("media_player", MEDIA_COMMANDS),
+        ("vacuum", VACUUM_COMMANDS),
+    ):
+        if domain == kind and command in _offered(state, commands):
+            return domain, commands[command][1], {}
     number = isinstance(value, (int, float)) and not isinstance(value, bool)
     if number and not math.isfinite(value):
         raise BadCommand
     if domain == "light" and command == "brightness" and number:
         return domain, "turn_on", {"brightness_pct": max(1, min(100, round(value)))}
+    if (
+        domain == "media_player"
+        and command == "volume"
+        and number
+        and _features(state) & Media.VOLUME_SET
+    ):
+        level = max(0, min(100, value)) / 100
+        return domain, "volume_set", {"volume_level": level}
     if domain == "climate":
         if command == "mode" and value in state.attributes.get("hvac_modes", []):
             return domain, "set_hvac_mode", {"hvac_mode": value}
@@ -171,15 +224,28 @@ class GuestPageView(_GuestView):
 
     async def get(self, request: web.Request, token: str) -> web.Response:
         nonce = secrets.token_urlsafe(12)
+        # Only real links get the family's look, so strangers learn no name here.
+        manager, stay = self._find(token)
+        options = manager.options if stay else {}
+        logo, sheet = options.get(CONF_LOGO), options.get(CONF_STYLESHEET)
+        html = self._html.replace("__NONCE__", nonce)
+        html = html.replace(
+            "<!--STYLESHEET-->",
+            f'<link rel="stylesheet" href="{escape(sheet)}">' if sheet else "",
+        ).replace(
+            "<!--LOGO-->",
+            f'<img id="logo" src="{escape(logo)}" alt="">' if logo else "",
+        )
         return web.Response(
-            text=self._html.replace("__NONCE__", nonce),
+            text=html,
             content_type="text/html",
             headers={
                 **HEADERS,
                 "Content-Security-Policy": (
                     f"default-src 'none'; script-src 'nonce-{nonce}'; "
-                    f"style-src 'nonce-{nonce}'; connect-src 'self'; "
-                    "img-src data:; base-uri 'none'; form-action 'none'; "
+                    f"style-src 'nonce-{nonce}' 'self' https://fonts.googleapis.com; "
+                    "font-src 'self' https://fonts.gstatic.com; "
+                    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
                     "frame-ancestors 'none'"
                 ),
             },
@@ -262,6 +328,16 @@ class GuestControlView(_GuestView):
             )
         except (HomeAssistantError, vol.Invalid):
             return self._json({"error": "device"}, HTTPStatus.BAD_GATEWAY)
+        if domain == "lock":
+            self.hass.bus.async_fire(
+                "logbook_entry",
+                {
+                    "name": "Guest Suite",
+                    "message": f"{service}ed this with {stay['guest_name']}'s link",
+                    "domain": DOMAIN,
+                    "entity_id": entity_id,
+                },
+            )
         return self._json({"ok": True})
 
 

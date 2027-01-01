@@ -9,7 +9,8 @@ suite's lights and climate for exactly as long as they stay.
   Before check-in it says when it opens, and after check-out it stops working.
 - **Guests reach only the devices you choose.** They never get a Home Assistant login.
   Every tap is checked by the server against the stay's dates and your list of devices.
-  Locks, doors and cameras can't be added.
+  Garage doors, alarms and cameras can't be added. A lock can, if you choose it: opening it
+  takes two taps and is written in the logbook.
 
 ## Install
 
@@ -23,6 +24,12 @@ type: custom:guest-suite-card
 ```
 
 You need an external address set under Settings → System → Network, ideally https.
+
+## Your own look
+
+Put a logo and a CSS file in Home Assistant's `www` folder and enter their `/local/…` paths in
+the integration's settings. The page's colors are CSS variables: `--bg`, `--card`, `--ink`,
+`--soft`, `--line`, `--accent`, `--on`, `--lit`, `--litbg`, `--bad`.
 
 ## Actions
 

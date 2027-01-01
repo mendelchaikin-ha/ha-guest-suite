@@ -6,6 +6,7 @@ import json
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
+    async_capture_events,
     async_mock_service,
 )
 
@@ -49,13 +50,20 @@ async def suite(hass, freezer, hass_client_no_auth, tmp_path):
     )
     hass.states.async_set("lock.front", "locked")
     hass.states.async_set("light.kitchen", "on")
+    hass.states.async_set("lock.back", "locked")
+    hass.states.async_set("cover.garage", "closed")
+    hass.states.async_set(
+        "media_player.tv", "playing", {"supported_features": 5, "volume_level": 0.2}
+    )
+    hass.states.async_set("vacuum.v", "docked", {"supported_features": 8192})
     assert await async_setup_component(hass, "guest_suite", {})
     entry = MockConfigEntry(
         domain="guest_suite",
         data={
             "title": "The Suite",
             "calendar": "calendar.suite",
-            "entities": [LAMP, PLUG, AC, "lock.front"],
+            "entities": [LAMP, PLUG, AC, "lock.front", "media_player.tv", "vacuum.v", "cover.garage"],
+            "logo": "/local/logo.svg",
             "labels": "light.lamp: Bedside lamp",
             "check_in_time": "15:00:00",
             "check_out_time": "11:00:00",
@@ -115,9 +123,16 @@ async def test_link_follows_the_stay(hass, suite, freezer):
     freezer.move_to("2027-01-10 20:00:00+00:00")  # 3 PM
     data = await state(suite, stay)
     assert data["status"] == "active"
-    assert [e["name"] for e in data["entities"]] == ["Bedside lamp", "plug", "ac"]
+    assert [e["name"] for e in data["entities"]] == [
+        "Bedside lamp",
+        "plug",
+        "ac",
+        "front",
+        "tv",
+        "v",
+    ]
     text = json.dumps(data)
-    assert "light.lamp" not in text and "front" not in text and "token" not in text
+    assert "light.lamp" not in text and "lock.front" not in text and "token" not in text
     assert (data["entities"][2]["min"], data["entities"][2]["max"]) == (62, 80)
 
     freezer.move_to("2027-01-12 15:59:00+00:00")
@@ -158,7 +173,13 @@ async def test_controls_only_what_is_offered(hass, suite, freezer):
     from custom_components.guest_suite.http import entity_key
 
     for bad in (
-        (entity_key("lock.front"), "off"),
+        (keys["front"], "off"),
+        (keys["front"], "open"),
+        (entity_key("lock.back"), "unlock"),
+        (entity_key("cover.garage"), "on"),
+        (keys["tv"], "next"),
+        (keys["tv"], "off"),
+        (keys["v"], "dock"),
         (entity_key("light.kitchen"), "off"),
         ("light.lamp", "off"),
         (lamp, "toggle"),
@@ -172,15 +193,31 @@ async def test_controls_only_what_is_offered(hass, suite, freezer):
         assert (await suite.post(path(stay) + "/control", data=raw)).status == 400
     assert not unlock and len(off) == 1
 
+    log = async_capture_events(hass, "logbook_entry")
+    volume = async_mock_service(hass, "media_player", "volume_set")
+    clean = async_mock_service(hass, "vacuum", "start")
+    assert await send(keys["front"], "unlock") == 200
+    assert unlock[0].data["entity_id"] in ("lock.front", ["lock.front"])
+    assert "Sam" in log[0].data["message"]
+    assert await send(keys["tv"], "volume", 250) == 200
+    assert volume[0].data["volume_level"] == 1
+    assert await send(keys["v"], "start") == 200 and clean
+
+    freezer.move_to("2027-01-12 16:00:00+00:00")
+    assert await send(keys["front"], "unlock") == 403
+    assert len(unlock) == 1
+
 
 async def test_wrong_link(hass, suite):
+    real = await suite.get(path(await book(hass)))
+    assert "/local/logo.svg" in await real.text()
     assert await (await suite.get("/guest-suite/nope/state")).json() == {
         "status": "ended"
     }
     r = await suite.post("/guest-suite/nope/control", json={})
     assert r.status == 403
     page = await suite.get("/guest-suite/nope")
-    assert page.status == 200 and "__NONCE__" not in await page.text()
+    assert page.status == 200 and "logo.svg" not in await page.text()
     assert page.headers["Referrer-Policy"] == "no-referrer"
 
 
@@ -236,6 +273,10 @@ async def test_cancel_and_reload(hass, suite, freezer):
 async def test_setup_form(hass, suite):
     entry = hass.config_entries.async_entries("guest_suite")[0]
     flow = await hass.config_entries.options.async_init(entry.entry_id)
+    bad = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**entry.data, "entities": [LAMP], "logo": "https://x/y.svg"}
+    )
+    assert bad["errors"] == {"logo": "not_local"}
     done = await hass.config_entries.options.async_configure(
         flow["flow_id"],
         {k: v for k, v in entry.data.items() if k not in ("labels", "welcome")}

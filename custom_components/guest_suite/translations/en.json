@@ -12,14 +12,21 @@
           "check_out_time": "Usual check-out time",
           "min_temp": "Lowest temperature guests can set",
           "max_temp": "Highest temperature guests can set",
-          "welcome": "Welcome note"
+          "welcome": "Welcome note",
+          "logo": "Logo",
+          "stylesheet": "Style sheet"
         },
         "data_description": {
-          "entities": "Guests see and control only these. Locks, doors and cameras can't be added.",
+          "entities": "Guests see and control only these. A lock you add here can be opened from the guest's link during the stay.",
           "labels": "Optional, one per line, such as: light.lamp: Bedside lamp",
-          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password."
+          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password.",
+          "logo": "Optional. A picture in your www folder, such as /local/logo.svg",
+          "stylesheet": "Optional. A CSS file in your www folder with your own fonts and colors, such as /local/guest.css"
         }
       }
+    },
+    "error": {
+      "not_local": "Use a file in your www folder, written as /local/file-name"
     }
   },
   "options": {
@@ -35,14 +42,21 @@
           "check_out_time": "Usual check-out time",
           "min_temp": "Lowest temperature guests can set",
           "max_temp": "Highest temperature guests can set",
-          "welcome": "Welcome note"
+          "welcome": "Welcome note",
+          "logo": "Logo",
+          "stylesheet": "Style sheet"
         },
         "data_description": {
-          "entities": "Guests see and control only these. Locks, doors and cameras can't be added.",
+          "entities": "Guests see and control only these. A lock you add here can be opened from the guest's link during the stay.",
           "labels": "Optional, one per line, such as: light.lamp: Bedside lamp",
-          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password."
+          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password.",
+          "logo": "Optional. A picture in your www folder, such as /local/logo.svg",
+          "stylesheet": "Optional. A CSS file in your www folder with your own fonts and colors, such as /local/guest.css"
         }
       }
+    },
+    "error": {
+      "not_local": "Use a file in your www folder, written as /local/file-name"
     }
   },
   "services": {

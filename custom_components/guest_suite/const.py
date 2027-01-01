@@ -12,9 +12,21 @@ CONF_CHECK_OUT_TIME = "check_out_time"
 CONF_MIN_TEMP = "min_temp"
 CONF_MAX_TEMP = "max_temp"
 CONF_WELCOME = "welcome"
+CONF_LOGO = "logo"
+CONF_STYLESHEET = "stylesheet"
 
-# Anything that could let someone in, or open the house, is left out on purpose.
-CONTROL_DOMAINS = ["light", "switch", "fan", "climate", "input_boolean"]
+# Alarms, covers (garage doors) and cameras are left out on purpose. A lock works only
+# if the owner picks it, and only while the stay is on.
+CONTROL_DOMAINS = [
+    "climate",
+    "fan",
+    "input_boolean",
+    "light",
+    "lock",
+    "media_player",
+    "switch",
+    "vacuum",
+]
 READ_DOMAINS = ["sensor", "binary_sensor"]
 ALLOWED_DOMAINS = CONTROL_DOMAINS + READ_DOMAINS
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -22,8 +23,10 @@ from .const import (
     CONF_CHECK_OUT_TIME,
     CONF_ENTITIES,
     CONF_LABELS,
+    CONF_LOGO,
     CONF_MAX_TEMP,
     CONF_MIN_TEMP,
+    CONF_STYLESHEET,
     CONF_TITLE,
     CONF_WELCOME,
     DOMAIN,
@@ -60,8 +63,20 @@ def _schema(hass: HomeAssistant) -> vol.Schema:
             vol.Required(CONF_MIN_TEMP, default=low): temp,
             vol.Required(CONF_MAX_TEMP, default=high): temp,
             vol.Optional(CONF_WELCOME): multiline,
+            vol.Optional(CONF_LOGO): selector.TextSelector(),
+            vol.Optional(CONF_STYLESHEET): selector.TextSelector(),
         }
     )
+
+
+def _errors(user_input: dict[str, Any]) -> dict[str, str]:
+    """Allow only files from this Home Assistant's own www folder."""
+    return {
+        key: "not_local"
+        for key in (CONF_LOGO, CONF_STYLESHEET)
+        if user_input.get(key)
+        and not re.fullmatch(r"/local/(?!.*\.\.)[\w./-]+(\?v=\w+)?", user_input[key])
+    }
 
 
 class GuestSuiteFlow(ConfigFlow, domain=DOMAIN):
@@ -72,9 +87,16 @@ class GuestSuiteFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        if user_input is not None:
+        errors = _errors(user_input or {})
+        if user_input is not None and not errors:
             return self.async_create_entry(title=user_input[CONF_TITLE], data=user_input)
-        return self.async_show_form(step_id="user", data_schema=_schema(self.hass))
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(
+                _schema(self.hass), user_input or {}
+            ),
+            errors=errors,
+        )
 
     @staticmethod
     @callback
@@ -88,15 +110,22 @@ class GuestSuiteOptions(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        if user_input is not None:
+        errors = _errors(user_input or {})
+        if user_input is not None and not errors:
             # A cleared box is missing from the input; store it as empty.
             return self.async_create_entry(
-                data={CONF_LABELS: "", CONF_WELCOME: "", **user_input}
+                data={
+                    **dict.fromkeys(
+                        (CONF_LABELS, CONF_WELCOME, CONF_LOGO, CONF_STYLESHEET), ""
+                    ),
+                    **user_input,
+                }
             )
         entry = self.config_entry
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                _schema(self.hass), {**entry.data, **entry.options}
+                _schema(self.hass), {**entry.data, **entry.options, **(user_input or {})}
             ),
+            errors=errors,
         )
