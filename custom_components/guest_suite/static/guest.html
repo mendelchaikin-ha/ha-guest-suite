@@ -473,7 +473,7 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
       ["phone", "Scroll that menu down and tap Add to Home screen or Install app."],
       ["check", "Tap Install, then Install again."],
     ];
-    $("browser").textContent = ios ? "Don't see it? Copy the link and open it in Safari." : "Don't see it? Tap Open in Chrome in the same menu first, or copy the link and open it in Chrome. If Chrome's menu has no such line, your phone's home screen app doesn't allow adding websites. Bookmark this page instead.";
+    $("browser").textContent = ios ? "Don't see it? Copy the link and open it in Safari." : "Don't see it? Tap Open in Chrome in the same menu first, or copy the link and open it in Chrome. If Chrome has no such line, restart your phone and try again, or bookmark this page instead.";
     $("steps").replaceChildren(...steps.map(([i, t]) => el("li", {}, icon(i), t)));
     if (!$("how").open) $("how").showModal();
   }
