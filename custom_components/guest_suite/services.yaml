@@ -1,0 +1,74 @@
+register:
+  fields:
+    guest_name:
+      required: true
+      selector:
+        text:
+    check_in:
+      required: true
+      selector:
+        date:
+    check_out:
+      required: true
+      selector:
+        date:
+    num_guests:
+      selector:
+        number:
+          min: 1
+          max: 30
+          mode: box
+    phone:
+      selector:
+        text:
+    notes:
+      selector:
+        text:
+          multiline: true
+    check_in_time:
+      selector:
+        time:
+    check_out_time:
+      selector:
+        time:
+update:
+  fields:
+    stay_id:
+      required: true
+      selector:
+        text:
+    guest_name:
+      selector:
+        text:
+    check_in:
+      selector:
+        date:
+    check_out:
+      selector:
+        date:
+    num_guests:
+      selector:
+        number:
+          min: 1
+          max: 30
+          mode: box
+    phone:
+      selector:
+        text:
+    notes:
+      selector:
+        text:
+          multiline: true
+    check_in_time:
+      selector:
+        time:
+    check_out_time:
+      selector:
+        time:
+cancel:
+  fields:
+    stay_id:
+      required: true
+      selector:
+        text:
+list:

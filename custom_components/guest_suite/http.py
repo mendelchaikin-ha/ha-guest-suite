@@ -1,0 +1,273 @@
+"""The page guests open from their link.
+
+A link carries a long random token. Every request checks that the token belongs to a
+stay that is on right now, and only ever touches the entities chosen in the options.
+Guests never get a Home Assistant login or token.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+import hashlib
+from http import HTTPStatus
+import json
+import math
+from pathlib import Path
+import secrets
+import time
+from typing import Any
+
+from aiohttp import web
+
+from homeassistant.components.http import HomeAssistantView
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import HomeAssistant, State
+from homeassistant.exceptions import HomeAssistantError
+import voluptuous as vol
+
+from .const import (
+    ALLOWED_DOMAINS,
+    CONF_ENTITIES,
+    CONF_LABELS,
+    CONF_MAX_TEMP,
+    CONF_MIN_TEMP,
+    CONF_TITLE,
+    CONF_WELCOME,
+    CONTROL_DOMAINS,
+    DOMAIN,
+    MAX_COMMANDS_PER_MINUTE,
+)
+from .stays import StayManager
+
+HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Robots-Tag": "noindex, nofollow",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
+class BadCommand(Exception):
+    """The guest asked for something that is not offered."""
+
+
+def entity_key(entity_id: str) -> str:
+    """Return a stable public name for an entity, without giving away its ID."""
+    return hashlib.sha256(entity_id.encode()).hexdigest()[:12]
+
+
+def allowed_entities(manager: StayManager) -> dict[str, str]:
+    return {
+        entity_key(e): e
+        for e in manager.options.get(CONF_ENTITIES, [])
+        if e.split(".")[0] in ALLOWED_DOMAINS
+    }
+
+
+def parse_labels(text: str) -> dict[str, str]:
+    """Parse lines like `light.lamp: Bedside lamp`."""
+    labels = {}
+    for line in (text or "").splitlines():
+        entity_id, sep, label = line.partition(":")
+        if sep and label.strip():
+            labels[entity_id.strip()] = label.strip()
+    return labels
+
+
+def _temp_range(manager: StayManager, state: State) -> tuple[float, float]:
+    low = max(manager.options[CONF_MIN_TEMP], state.attributes.get("min_temp", 0))
+    high = min(manager.options[CONF_MAX_TEMP], state.attributes.get("max_temp", 999))
+    return low, high
+
+
+def describe_entity(manager: StayManager, entity_id: str, label: str | None) -> dict:
+    state = manager.hass.states.get(entity_id)
+    domain = entity_id.split(".")[0]
+    out: dict[str, Any] = {
+        "key": entity_key(entity_id),
+        "type": "switch" if domain in ("switch", "fan", "input_boolean") else domain,
+        "name": label or (state.name.strip() if state else "Device"),
+        "available": state is not None
+        and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN),
+    }
+    if not out["available"]:
+        return out
+    attrs = state.attributes
+    out["state"] = state.state
+    if domain == "light":
+        modes = attrs.get("supported_color_modes") or []
+        out["dimmable"] = any(m != "onoff" for m in modes)
+        out["brightness"] = round((attrs.get("brightness") or 0) / 2.55)
+    elif domain == "climate":
+        low, high = _temp_range(manager, state)
+        out.update(
+            modes=attrs.get("hvac_modes", []),
+            current=attrs.get("current_temperature"),
+            target=attrs.get("temperature"),
+            min=low,
+            max=high,
+            step=attrs.get("target_temp_step") or 1,
+            fan=attrs.get("fan_mode"),
+            fans=attrs.get("fan_modes") or [],
+        )
+    elif domain in ("sensor", "binary_sensor"):
+        out["unit"] = attrs.get("unit_of_measurement", "")
+    return out
+
+
+def build_call(
+    manager: StayManager, entity_id: str, command: Any, value: Any
+) -> tuple[str, str, dict[str, Any]]:
+    """Turn a guest's command into the one service call it may make."""
+    domain = entity_id.split(".")[0]
+    state = manager.hass.states.get(entity_id)
+    if domain not in CONTROL_DOMAINS or state is None:
+        raise BadCommand
+    if domain != "climate" and command in ("on", "off"):
+        return domain, f"turn_{command}", {}
+    number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    if number and not math.isfinite(value):
+        raise BadCommand
+    if domain == "light" and command == "brightness" and number:
+        return domain, "turn_on", {"brightness_pct": max(1, min(100, round(value)))}
+    if domain == "climate":
+        if command == "mode" and value in state.attributes.get("hvac_modes", []):
+            return domain, "set_hvac_mode", {"hvac_mode": value}
+        if command == "fan" and value in (state.attributes.get("fan_modes") or []):
+            return domain, "set_fan_mode", {"fan_mode": value}
+        if command == "temperature" and number:
+            low, high = _temp_range(manager, state)
+            return (
+                domain,
+                "set_temperature",
+                {"temperature": max(low, min(high, value))},
+            )
+    raise BadCommand
+
+
+class _GuestView(HomeAssistantView):
+    requires_auth = False
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    def _find(self, token: str) -> tuple[StayManager | None, dict | None]:
+        manager: StayManager | None = self.hass.data.get(DOMAIN)
+        return manager, manager.by_token(token) if manager else None
+
+    def _json(self, data: Any, status: int = HTTPStatus.OK) -> web.Response:
+        return self.json(data, status_code=status, headers=HEADERS)
+
+
+class GuestPageView(_GuestView):
+    """Serve the page. It holds no data: the page asks for that itself."""
+
+    url = "/guest-suite/{token}"
+    name = "guest_suite:page"
+
+    def __init__(self, hass: HomeAssistant, html: str) -> None:
+        super().__init__(hass)
+        self._html = html
+
+    async def get(self, request: web.Request, token: str) -> web.Response:
+        nonce = secrets.token_urlsafe(12)
+        return web.Response(
+            text=self._html.replace("__NONCE__", nonce),
+            content_type="text/html",
+            headers={
+                **HEADERS,
+                "Content-Security-Policy": (
+                    f"default-src 'none'; script-src 'nonce-{nonce}'; "
+                    f"style-src 'nonce-{nonce}'; connect-src 'self'; "
+                    "img-src data:; base-uri 'none'; form-action 'none'; "
+                    "frame-ancestors 'none'"
+                ),
+            },
+        )
+
+
+class GuestStateView(_GuestView):
+    """Tell the page who it is for and how the suite is set."""
+
+    url = "/guest-suite/{token}/state"
+    name = "guest_suite:state"
+
+    async def get(self, request: web.Request, token: str) -> web.Response:
+        manager, stay = self._find(token)
+        if stay is None:
+            return self._json({"status": "ended"})
+        status = manager.status(stay)
+        title = manager.options[CONF_TITLE]
+        if status == "ended":
+            return self._json({"status": status, "title": title})
+        start, end = manager.window(stay)
+        data = {
+            "status": status,
+            "title": title,
+            "guest": stay["guest_name"],
+            "starts": start.isoformat(),
+            "expires": end.isoformat(),
+            "time_zone": self.hass.config.time_zone,
+        }
+        if status == "active":
+            labels = parse_labels(manager.options.get(CONF_LABELS, ""))
+            data["welcome"] = manager.options.get(CONF_WELCOME, "")
+            data["unit"] = self.hass.config.units.temperature_unit
+            data["entities"] = [
+                describe_entity(manager, e, labels.get(e))
+                for e in allowed_entities(manager).values()
+            ]
+        return self._json(data)
+
+
+class GuestControlView(_GuestView):
+    """Carry out one command on one of the suite's devices."""
+
+    url = "/guest-suite/{token}/control"
+    name = "guest_suite:control"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        super().__init__(hass)
+        self._recent: dict[str, deque[float]] = {}
+
+    def _too_many(self, stay_id: str) -> bool:
+        now = time.monotonic()
+        recent = self._recent.setdefault(stay_id, deque())
+        while recent and recent[0] < now - 60:
+            recent.popleft()
+        if len(recent) >= MAX_COMMANDS_PER_MINUTE:
+            return True
+        recent.append(now)
+        return False
+
+    async def post(self, request: web.Request, token: str) -> web.Response:
+        manager, stay = self._find(token)
+        if stay is None or manager.status(stay) != "active":
+            return self._json({"error": "ended"}, HTTPStatus.FORBIDDEN)
+        if self._too_many(stay["id"]):
+            return self._json({"error": "slow_down"}, HTTPStatus.TOO_MANY_REQUESTS)
+        if (request.content_length or 0) > 1000:
+            return self._json({"error": "bad_request"}, HTTPStatus.BAD_REQUEST)
+        try:
+            body = json.loads(await request.text())
+            entity_id = allowed_entities(manager)[body["key"]]
+            domain, service, data = build_call(
+                manager, entity_id, body.get("command"), body.get("value")
+            )
+        except (ValueError, KeyError, TypeError, AttributeError, BadCommand):
+            return self._json({"error": "bad_request"}, HTTPStatus.BAD_REQUEST)
+        try:
+            await self.hass.services.async_call(
+                domain, service, {**data, "entity_id": entity_id}, blocking=True
+            )
+        except (HomeAssistantError, vol.Invalid):
+            return self._json({"error": "device"}, HTTPStatus.BAD_GATEWAY)
+        return self._json({"ok": True})
+
+
+async def async_register_views(hass: HomeAssistant) -> None:
+    page = Path(__file__).parent / "static" / "guest.html"
+    html = await hass.async_add_executor_job(page.read_text, "utf-8")
+    hass.http.register_view(GuestPageView(hass, html))
+    hass.http.register_view(GuestStateView(hass))
+    hass.http.register_view(GuestControlView(hass))

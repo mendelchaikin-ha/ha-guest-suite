@@ -1,0 +1,246 @@
+"""End to end: real HTTP, a real local calendar, practice devices."""
+
+from datetime import timedelta
+import json
+
+import pytest
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_mock_service,
+)
+
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.setup import async_setup_component
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
+
+LAMP, PLUG, AC = "light.lamp", "switch.plug", "climate.ac"
+
+
+@pytest.fixture
+async def suite(hass, freezer, hass_client_no_auth, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / ".storage").mkdir()
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    await hass.config.async_set_time_zone("America/New_York")
+    await hass.config.async_update(external_url="https://ha.example.com")
+    freezer.move_to("2027-01-10 17:00:00+00:00")  # noon in New York
+    cal = MockConfigEntry(
+        domain="local_calendar",
+        data={"calendar_name": "Suite", "storage_key": "suite"},
+    )
+    cal.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(cal.entry_id)
+    hass.states.async_set(
+        LAMP,
+        "on",
+        {"brightness": 128, "supported_color_modes": ["brightness"]},
+    )
+    hass.states.async_set(PLUG, "off")
+    hass.states.async_set(
+        AC,
+        "cool",
+        {
+            "hvac_modes": ["off", "cool", "heat"],
+            "fan_modes": ["auto", "low"],
+            "min_temp": 46,
+            "max_temp": 86,
+            "temperature": 70,
+        },
+    )
+    hass.states.async_set("lock.front", "locked")
+    hass.states.async_set("light.kitchen", "on")
+    assert await async_setup_component(hass, "guest_suite", {})
+    entry = MockConfigEntry(
+        domain="guest_suite",
+        data={
+            "title": "The Suite",
+            "calendar": "calendar.suite",
+            "entities": [LAMP, PLUG, AC, "lock.front"],
+            "labels": "light.lamp: Bedside lamp",
+            "check_in_time": "15:00:00",
+            "check_out_time": "11:00:00",
+            "min_temp": 62,
+            "max_temp": 80,
+            "welcome": "Wi-Fi: hello",
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    return await hass_client_no_auth()
+
+
+async def act(hass, service, **data):
+    return await hass.services.async_call(
+        "guest_suite", service, data, blocking=True, return_response=True
+    )
+
+
+async def book(hass, a="2027-01-10", b="2027-01-12", **kw):
+    return await act(
+        hass, "register", guest_name="Sam", check_in=a, check_out=b, **kw
+    )
+
+
+async def events(hass):
+    r = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {
+            "entity_id": "calendar.suite",
+            "start_date_time": "2027-01-01 00:00:00",
+            "end_date_time": "2027-02-01 00:00:00",
+        },
+        blocking=True,
+        return_response=True,
+    )
+    return [(e["start"], e["end"]) for e in r["calendar.suite"]["events"]]
+
+
+def path(stay):
+    assert stay["link"].startswith("https://ha.example.com/guest-suite/")
+    return stay["link"].removeprefix("https://ha.example.com")
+
+
+async def state(client, stay):
+    return await (await client.get(path(stay) + "/state")).json()
+
+
+async def test_link_follows_the_stay(hass, suite, freezer):
+    stay = await book(hass)
+    assert (await state(suite, stay))["status"] == "upcoming"
+    assert "entities" not in await state(suite, stay)
+    lamp_call = {"key": "x", "command": "off"}
+    assert (await suite.post(path(stay) + "/control", json=lamp_call)).status == 403
+
+    freezer.move_to("2027-01-10 20:00:00+00:00")  # 3 PM
+    data = await state(suite, stay)
+    assert data["status"] == "active"
+    assert [e["name"] for e in data["entities"]] == ["Bedside lamp", "plug", "ac"]
+    text = json.dumps(data)
+    assert "light.lamp" not in text and "front" not in text and "token" not in text
+    assert (data["entities"][2]["min"], data["entities"][2]["max"]) == (62, 80)
+
+    freezer.move_to("2027-01-12 15:59:00+00:00")
+    assert (await state(suite, stay))["status"] == "active"
+    freezer.move_to("2027-01-12 16:00:00+00:00")  # 11 AM
+    assert await state(suite, stay) == {"status": "ended", "title": "The Suite"}
+    assert (await suite.post(path(stay) + "/control", json=lamp_call)).status == 403
+    assert (await act(hass, "list"))["stays"] == []
+
+
+async def test_controls_only_what_is_offered(hass, suite, freezer):
+    stay = await book(hass)
+    freezer.move_to("2027-01-10 21:00:00+00:00")
+    on = async_mock_service(hass, "light", "turn_on")
+    off = async_mock_service(hass, "light", "turn_off")
+    temp = async_mock_service(hass, "climate", "set_temperature")
+    mode = async_mock_service(hass, "climate", "set_hvac_mode")
+    unlock = async_mock_service(hass, "lock", "unlock")
+    keys = {e["name"]: e["key"] for e in (await state(suite, stay))["entities"]}
+
+    async def send(key, command, value=None):
+        r = await suite.post(
+            path(stay) + "/control",
+            json={"key": key, "command": command, "value": value},
+        )
+        return r.status
+
+    lamp, ac = keys["Bedside lamp"], keys["ac"]
+    assert await send(lamp, "off") == 200
+    assert off[0].data["entity_id"] in (LAMP, [LAMP])
+    assert await send(lamp, "brightness", 40) == 200
+    assert on[0].data["brightness_pct"] == 40
+    assert await send(ac, "temperature", 90) == 200
+    assert temp[0].data["temperature"] == 80
+    assert await send(ac, "mode", "heat") == 200
+    assert mode[0].data["hvac_mode"] == "heat"
+
+    from custom_components.guest_suite.http import entity_key
+
+    for bad in (
+        (entity_key("lock.front"), "off"),
+        (entity_key("light.kitchen"), "off"),
+        ("light.lamp", "off"),
+        (lamp, "toggle"),
+        (lamp, "brightness", "nan"),
+        (ac, "mode", "explode"),
+        (ac, "off"),
+        ({"a": 1}, "off"),
+    ):
+        assert await send(*bad) == 400, bad
+    for raw in ("", "[]", "null", '{"key":"%s","command":"brightness","value":NaN}' % lamp):
+        assert (await suite.post(path(stay) + "/control", data=raw)).status == 400
+    assert not unlock and len(off) == 1
+
+
+async def test_wrong_link(hass, suite):
+    assert await (await suite.get("/guest-suite/nope/state")).json() == {
+        "status": "ended"
+    }
+    r = await suite.post("/guest-suite/nope/control", json={})
+    assert r.status == 403
+    page = await suite.get("/guest-suite/nope")
+    assert page.status == 200 and "__NONCE__" not in await page.text()
+    assert page.headers["Referrer-Policy"] == "no-referrer"
+
+
+async def test_too_many_commands(hass, suite, freezer):
+    stay = await book(hass)
+    freezer.move_to("2027-01-10 21:00:00+00:00")
+    codes = [(await suite.post(path(stay) + "/control", json={})).status for _ in range(61)]
+    assert codes[59] == 400 and codes[60] == 429
+
+
+async def test_bookings(hass, suite):
+    stay = await book(hass, num_guests=2, phone="1")
+    with pytest.raises(ServiceValidationError, match="already booked"):
+        await book(hass, "2027-01-11", "2027-01-13")
+    await book(hass, "2027-01-12", "2027-01-14")  # same-day changeover
+    with pytest.raises(ServiceValidationError, match="after check-in"):
+        await book(hass, "2027-01-20", "2027-01-20")
+    with pytest.raises(ServiceValidationError, match="already over"):
+        await book(hass, "2027-01-01", "2027-01-03")
+    # longer would run into the next guest, a later hour does not
+    with pytest.raises(ServiceValidationError, match="already booked"):
+        await act(hass, "update", stay_id=stay["id"], check_out="2027-01-13")
+    new = await act(hass, "update", stay_id=stay["id"], check_out_time="14:00")
+    assert new["link"] == stay["link"]
+    assert new["expires"] == "2027-01-12T14:00:00-05:00"
+    moved = await act(
+        hass, "update", stay_id=stay["id"], check_in="2027-01-15", check_out="2027-01-17"
+    )
+    assert moved["link"] == stay["link"]
+    assert sorted(await events(hass)) == [
+        ("2027-01-12", "2027-01-14"),
+        ("2027-01-15", "2027-01-17"),
+    ]
+
+
+async def test_cancel_and_reload(hass, suite, freezer):
+    stay = await book(hass)
+    freezer.move_to("2027-01-10 21:00:00+00:00")
+    entry = hass.config_entries.async_entries("guest_suite")[0]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert (await state(suite, stay))["status"] == "ended"
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert (await state(suite, stay))["status"] == "active"
+    assert await act(hass, "cancel", stay_id=stay["id"]) == {
+        "cancelled": True,
+        "calendar_event_removed": True,
+    }
+    assert (await state(suite, stay))["status"] == "ended"
+    assert await events(hass) == []
+    freezer.tick(timedelta(seconds=1))
+
+
+async def test_setup_form(hass, suite):
+    entry = hass.config_entries.async_entries("guest_suite")[0]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    done = await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {k: v for k, v in entry.data.items() if k not in ("labels", "welcome")}
+        | {"title": "New", "entities": [LAMP]},
+    )
+    assert done["type"] == "create_entry"
+    assert hass.data["guest_suite"].options["title"] == "New"
+    assert hass.data["guest_suite"].options["labels"] == ""

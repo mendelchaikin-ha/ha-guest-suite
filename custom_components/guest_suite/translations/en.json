@@ -1,0 +1,144 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Guest Suite",
+        "data": {
+          "title": "Name of the suite",
+          "calendar": "Bookings calendar",
+          "entities": "Devices guests can use",
+          "labels": "Names guests see",
+          "check_in_time": "Usual check-in time",
+          "check_out_time": "Usual check-out time",
+          "min_temp": "Lowest temperature guests can set",
+          "max_temp": "Highest temperature guests can set",
+          "welcome": "Welcome note"
+        },
+        "data_description": {
+          "entities": "Guests see and control only these. Locks, doors and cameras can't be added.",
+          "labels": "Optional, one per line, such as: light.lamp: Bedside lamp",
+          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Guest Suite",
+        "data": {
+          "title": "Name of the suite",
+          "calendar": "Bookings calendar",
+          "entities": "Devices guests can use",
+          "labels": "Names guests see",
+          "check_in_time": "Usual check-in time",
+          "check_out_time": "Usual check-out time",
+          "min_temp": "Lowest temperature guests can set",
+          "max_temp": "Highest temperature guests can set",
+          "welcome": "Welcome note"
+        },
+        "data_description": {
+          "entities": "Guests see and control only these. Locks, doors and cameras can't be added.",
+          "labels": "Optional, one per line, such as: light.lamp: Bedside lamp",
+          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password."
+        }
+      }
+    }
+  },
+  "services": {
+    "register": {
+      "name": "Register a guest",
+      "description": "Books the suite and returns a link that works only during the stay.",
+      "fields": {
+        "guest_name": {
+          "name": "Guest name",
+          "description": "Who is staying."
+        },
+        "check_in": {
+          "name": "Check-in date",
+          "description": "The day they arrive."
+        },
+        "check_out": {
+          "name": "Check-out date",
+          "description": "The day they leave."
+        },
+        "num_guests": {
+          "name": "Number of guests",
+          "description": "How many people."
+        },
+        "phone": {
+          "name": "Phone",
+          "description": "Kept with the booking."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "For you only. Guests don't see it."
+        },
+        "check_in_time": {
+          "name": "Check-in time",
+          "description": "When the link starts. Blank means the usual time."
+        },
+        "check_out_time": {
+          "name": "Check-out time",
+          "description": "When the link stops. Blank means the usual time."
+        }
+      }
+    },
+    "update": {
+      "name": "Change a stay",
+      "description": "Changes a booking. The guest's link stays the same.",
+      "fields": {
+        "stay_id": {
+          "name": "Stay ID",
+          "description": "From the list action."
+        },
+        "guest_name": {
+          "name": "Guest name",
+          "description": "Who is staying."
+        },
+        "check_in": {
+          "name": "Check-in date",
+          "description": "The day they arrive."
+        },
+        "check_out": {
+          "name": "Check-out date",
+          "description": "The day they leave."
+        },
+        "num_guests": {
+          "name": "Number of guests",
+          "description": "How many people."
+        },
+        "phone": {
+          "name": "Phone",
+          "description": "Kept with the booking."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "For you only. Guests don't see it."
+        },
+        "check_in_time": {
+          "name": "Check-in time",
+          "description": "When the link starts. Blank means the usual time."
+        },
+        "check_out_time": {
+          "name": "Check-out time",
+          "description": "When the link stops. Blank means the usual time."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Cancel a stay",
+      "description": "Stops the guest's link at once and takes the booking off the calendar.",
+      "fields": {
+        "stay_id": {
+          "name": "Stay ID",
+          "description": "From the list action."
+        }
+      }
+    },
+    "list": {
+      "name": "List stays",
+      "description": "Returns current and coming stays with their links."
+    }
+  }
+}

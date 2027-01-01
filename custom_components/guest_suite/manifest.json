@@ -1,0 +1,14 @@
+{
+  "domain": "guest_suite",
+  "name": "Guest Suite",
+  "codeowners": ["@mendelchaikin-ha"],
+  "config_flow": true,
+  "dependencies": ["calendar", "frontend", "http"],
+  "documentation": "https://github.com/mendelchaikin-ha/ha-guest-suite",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/mendelchaikin-ha/ha-guest-suite/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
