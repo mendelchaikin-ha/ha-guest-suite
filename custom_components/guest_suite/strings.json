@@ -14,14 +14,16 @@
           "max_temp": "Highest temperature guests can set",
           "welcome": "Welcome note",
           "logo": "Logo",
-          "stylesheet": "Style sheet"
+          "stylesheet": "Style sheet",
+          "info": "Today's information"
         },
         "data_description": {
           "entities": "Guests see and control only these. A lock you add here can be opened from the guest's link during the stay.",
           "labels": "Optional, one per line, such as: light.lamp: Bedside lamp",
           "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password.",
           "logo": "Optional. A picture in your www folder, such as /local/logo.svg",
-          "stylesheet": "Optional. A CSS file in your www folder with your own fonts and colors, such as /local/guest.css"
+          "stylesheet": "Optional. A CSS file in your www folder with your own fonts and colors, such as /local/guest.css",
+          "info": "Optional. A template shown at the top of the page, one line each. Write Label | value for a labelled line."
         }
       }
     },
@@ -44,14 +46,16 @@
           "max_temp": "Highest temperature guests can set",
           "welcome": "Welcome note",
           "logo": "Logo",
-          "stylesheet": "Style sheet"
+          "stylesheet": "Style sheet",
+          "info": "Today's information"
         },
         "data_description": {
           "entities": "Guests see and control only these. A lock you add here can be opened from the guest's link during the stay.",
           "labels": "Optional, one per line, such as: light.lamp: Bedside lamp",
           "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password.",
           "logo": "Optional. A picture in your www folder, such as /local/logo.svg",
-          "stylesheet": "Optional. A CSS file in your www folder with your own fonts and colors, such as /local/guest.css"
+          "stylesheet": "Optional. A CSS file in your www folder with your own fonts and colors, such as /local/guest.css",
+          "info": "Optional. A template shown at the top of the page, one line each. Write Label | value for a labelled line."
         }
       }
     },

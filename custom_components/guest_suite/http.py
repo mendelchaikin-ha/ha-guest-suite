@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import deque
 import hashlib
 from html import escape
+import logging
 from http import HTTPStatus
 import json
 import math
@@ -25,12 +26,14 @@ from homeassistant.components.media_player import MediaPlayerEntityFeature as Me
 from homeassistant.components.vacuum import VacuumEntityFeature as Vacuum
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, TemplateError
+from homeassistant.helpers.template import Template
 import voluptuous as vol
 
 from .const import (
     ALLOWED_DOMAINS,
     CONF_ENTITIES,
+    CONF_INFO,
     CONF_LABELS,
     CONF_LOGO,
     CONF_MAX_TEMP,
@@ -43,6 +46,8 @@ from .const import (
     MAX_COMMANDS_PER_MINUTE,
 )
 from .stays import StayManager
+
+_LOGGER = logging.getLogger(__name__)
 
 SWITCHED = ("light", "switch", "fan", "input_boolean")
 HEADERS = {
@@ -92,6 +97,26 @@ def parse_labels(text: str) -> dict[str, str]:
         if sep and label.strip():
             labels[entity_id.strip()] = label.strip()
     return labels
+
+
+def render_info(manager: StayManager) -> list[dict[str, str]]:
+    """Render the owner's info template. `Label | value` makes a labelled line."""
+    source = manager.options.get(CONF_INFO)
+    if not source:
+        return []
+    try:
+        text = Template(source, manager.hass).async_render(parse_result=False)
+    except TemplateError as err:
+        _LOGGER.warning("The info template for the guest page failed: %s", err)
+        return []
+    lines = []
+    for line in str(text).splitlines():
+        label, sep, value = line.partition("|")
+        if not sep:
+            label, value = "", line
+        if value.strip():
+            lines.append({"label": label.strip(), "value": value.strip()})
+    return lines
 
 
 def _temp_range(manager: StayManager, state: State) -> tuple[float, float]:
@@ -278,6 +303,7 @@ class GuestStateView(_GuestView):
         if status == "active":
             labels = parse_labels(manager.options.get(CONF_LABELS, ""))
             data["welcome"] = manager.options.get(CONF_WELCOME, "")
+            data["info"] = render_info(manager)
             data["unit"] = self.hass.config.units.temperature_unit
             data["entities"] = [
                 describe_entity(manager, e, labels.get(e))

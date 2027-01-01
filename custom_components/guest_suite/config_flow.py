@@ -23,6 +23,7 @@ from .const import (
     CONF_CHECK_OUT_TIME,
     CONF_ENTITIES,
     CONF_LABELS,
+    CONF_INFO,
     CONF_LOGO,
     CONF_MAX_TEMP,
     CONF_MIN_TEMP,
@@ -63,6 +64,7 @@ def _schema(hass: HomeAssistant) -> vol.Schema:
             vol.Required(CONF_MIN_TEMP, default=low): temp,
             vol.Required(CONF_MAX_TEMP, default=high): temp,
             vol.Optional(CONF_WELCOME): multiline,
+            vol.Optional(CONF_INFO): selector.TemplateSelector(),
             vol.Optional(CONF_LOGO): selector.TextSelector(),
             vol.Optional(CONF_STYLESHEET): selector.TextSelector(),
         }
@@ -116,7 +118,14 @@ class GuestSuiteOptions(OptionsFlow):
             return self.async_create_entry(
                 data={
                     **dict.fromkeys(
-                        (CONF_LABELS, CONF_WELCOME, CONF_LOGO, CONF_STYLESHEET), ""
+                        (
+                            CONF_LABELS,
+                            CONF_WELCOME,
+                            CONF_INFO,
+                            CONF_LOGO,
+                            CONF_STYLESHEET,
+                        ),
+                        "",
                     ),
                     **user_input,
                 }

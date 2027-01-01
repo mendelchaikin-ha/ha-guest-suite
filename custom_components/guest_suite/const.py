@@ -12,6 +12,7 @@ CONF_CHECK_OUT_TIME = "check_out_time"
 CONF_MIN_TEMP = "min_temp"
 CONF_MAX_TEMP = "max_temp"
 CONF_WELCOME = "welcome"
+CONF_INFO = "info"
 CONF_LOGO = "logo"
 CONF_STYLESHEET = "stylesheet"
 

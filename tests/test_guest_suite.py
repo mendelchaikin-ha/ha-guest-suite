@@ -64,6 +64,7 @@ async def suite(hass, freezer, hass_client_no_auth, tmp_path):
             "calendar": "calendar.suite",
             "entities": [LAMP, PLUG, AC, "lock.front", "media_player.tv", "vacuum.v", "cover.garage"],
             "logo": "/local/logo.svg",
+            "info": "{{ states('switch.plug') }}\n\nDoor | {{ states('lock.front') }}",
             "labels": "light.lamp: Bedside lamp",
             "check_in_time": "15:00:00",
             "check_out_time": "11:00:00",
@@ -130,6 +131,10 @@ async def test_link_follows_the_stay(hass, suite, freezer):
         "front",
         "tv",
         "v",
+    ]
+    assert data["info"] == [
+        {"label": "", "value": "off"},
+        {"label": "Door", "value": "locked"},
     ]
     text = json.dumps(data)
     assert "light.lamp" not in text and "lock.front" not in text and "token" not in text

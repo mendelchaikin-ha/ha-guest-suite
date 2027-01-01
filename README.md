@@ -31,6 +31,9 @@ Put a logo and a CSS file in Home Assistant's `www` folder and enter their `/loc
 the integration's settings. The page's colors are CSS variables: `--bg`, `--card`, `--ink`,
 `--soft`, `--line`, `--accent`, `--on`, `--lit`, `--litbg`, `--bad`.
 
+The **Today's information** setting takes a template for the top of the page, such as the
+weather, the date or candle lighting times. Write `Label | value` for a labelled line.
+
 ## Actions
 
 | Action | What it does |
