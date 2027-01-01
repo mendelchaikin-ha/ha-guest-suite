@@ -37,6 +37,8 @@ weather, the date or candle lighting times. Write `Label | value` for a labelled
 
 A plain line goes in the top corner, `# Heading` starts a list further down, and `@name` sets
 `data-look="name"` on the page so your style sheet can switch looks, for a holiday for example.
+With `@shabbos`, a lock that is offline reads "Off for Shabbos" ("Off for Yom Tov" when a label starts with Yom Tov),
+for homes that take a lock's batteries out.
 Choose a **weather** entity to show the weather and the next few days.
 
 Group lights by room in **Names guests see**: `light.lamp: Bedroom / Bedside lamp`.

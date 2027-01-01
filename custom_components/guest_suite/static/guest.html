@@ -306,6 +306,11 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
     }
     return t;
   }
+  // While the page wears the Shabbos look, a lock that doesn't answer was switched off on purpose.
+  function silent(e) {
+    if (e.type !== "lock" || data.look !== "shabbos") return "Not responding";
+    return `Off for ${(data.info || []).some((i) => /^Yom Tov\b/.test(i.label)) ? "Yom Tov" : "Shabbos"}`;
+  }
   let sure = null;
   function lock(e) {
     const locked = e.state === "locked", moving = e.state === "locking" || e.state === "unlocking", ask = sure === e.key;
@@ -333,7 +338,7 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
       busy || e.state === "returning" ? (busy && b("dock", "Send home")) || b("pause", "Pause") : b("start", "Clean")));
   }
   function one(e) {
-    if (!e.available) return el("div", { class: "tile" + (["light", "switch"].includes(e.type) ? "" : " wide") }, head(e, ({ lock: "lock", climate: "climate", light: "light", media_player: "speaker", vacuum: "vacuum" })[e.type] || "plug", "Not responding"));
+    if (!e.available) return el("div", { class: "tile" + (["light", "switch"].includes(e.type) ? "" : " wide") }, head(e, ({ lock: "lock", climate: "climate", light: "light", media_player: "speaker", vacuum: "vacuum" })[e.type] || "plug", silent(e)));
     const draws = { climate, lock, media_player: media, vacuum };
     if (draws[e.type]) return draws[e.type](e);
     if (e.type === "switch") return el("div", { class: "tile" + (e.state === "on" ? " on" : "") }, onOff(e, "plug"));
@@ -364,7 +369,7 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
       icon(pic), el("span", {}, name), el("i"), open ? null : el("small", {}, sum), icon("down")), open ? extra : null), ...(open ? kids : [])];
   };
   const summary = {
-    Door: (l) => (l.length > 1 ? "" : words(l[0].state || "Not responding")),
+    Door: (l) => (l.length > 1 ? "" : l[0].available ? words(l[0].state) : silent(l[0])),
     Climate: (l) => { const on = l.filter((e) => e.available && e.state !== "off"); return on.length ? on.map((e) => (num(e.target) ? `${e.target}°` : "On")).join(", ") : "Off"; },
     Lights: (l) => { const n = l.filter((e) => e.state === "on").length; return n ? `${n} on` : "All off"; },
     Music: (l) => (l.some((e) => e.state === "playing") ? "Playing" : ""),
