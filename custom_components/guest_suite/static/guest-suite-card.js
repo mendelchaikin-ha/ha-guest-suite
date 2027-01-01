@@ -75,16 +75,19 @@ class GuestSuiteCard extends HTMLElement {
     const field = (label, name, props = {}, cls = "") => e("label", { class: cls }, label, e("input", { name, ...props }));
     const notes = e("textarea", { name: "notes" });
     notes.value = s ? s.notes : "";
+    const message = e("textarea", { name: "message", maxlength: 2000, placeholder: "Shows at the top of their page" });
+    message.value = s ? s.message || "" : "";
     this._form = e("form", { onsubmit: (ev) => this._submit(ev) },
       field("Who is staying?", "guest_name", { required: true, maxlength: 100, autocomplete: "off", value: s?.guest_name }, "wide"),
       field("Arriving", "check_in", { type: "date", required: true, value: s?.check_in || this._day(0) }),
       field("Leaving", "check_out", { type: "date", required: true, value: s?.check_out || this._day(1) }),
       field("How many guests", "num_guests", { type: "number", min: 1, max: 30, inputmode: "numeric", value: s?.num_guests || 1 }),
       field("Phone (optional)", "phone", { type: "tel", autocomplete: "off", value: s?.phone }),
-      e("details", { open: !!s }, e("summary", {}, "Times and notes"), e("div", {},
+      e("label", { class: "wide" }, "Message for this guest (optional)", message),
+      e("details", { open: !!s }, e("summary", {}, "Times and private notes"), e("div", {},
         field("Link starts at", "check_in_time", { type: "time", value: s?.check_in_time }),
         field("Link stops at", "check_out_time", { type: "time", value: s?.check_out_time }),
-        e("label", { class: "wide" }, "Notes for yourself", notes))),
+        e("label", { class: "wide" }, "Private notes, only you see these", notes))),
       e("div", { class: "wide acts" },
         (this._save = e("button", { class: "main", type: "submit" }, s ? "Save changes" : "Register and get link")),
         s && e("button", { type: "button", onclick: () => { this._edit = null; this._build(); } }, "Never mind")));
@@ -94,8 +97,27 @@ class GuestSuiteCard extends HTMLElement {
     });
     this._note = e("div", { role: "status" });
     this._list = this._list || e("div");
+    this._house = this._house || this._houseNotes();
     this._card.replaceChildren(
-      e("h2", {}, s ? `Change ${s.guest_name}'s stay` : this._config.title || "Register a guest"), this._form, this._note, this._list);
+      e("h2", {}, s ? `Change ${s.guest_name}'s stay` : this._config.title || "Register a guest"), this._form, this._note, this._list, this._house);
+  }
+
+  // One note for everybody, such as the Wi-Fi password.
+  _houseNotes() {
+    const e = this._el.bind(this);
+    this._text = e("textarea", { rows: 5, maxlength: 4000, placeholder: "Wi-Fi: network name\nPassword: the password\nCheck-out: leave the towels in the hamper", "aria-label": "Notes for every guest" });
+    const done = e("div", { role: "status" });
+    const save = e("button", { class: "main", onclick: async () => {
+      save.disabled = true;
+      try {
+        await this._hass.callService("guest_suite", "house_notes", { text: this._text.value.trim() });
+        this._saved = this._text.value = this._text.value.trim();
+        done.className = "ok"; done.textContent = "Saved. Every guest sees this during their stay.";
+      } catch (err) { done.className = "err"; done.textContent = err?.message || "That didn't work. Try again."; }
+      save.disabled = false;
+    } }, "Save notes");
+    return e("div", {}, e("h3", {}, "Notes for every guest"),
+      e("div", { class: "soft" }, "Write one per line. Wi-Fi, password and code lines get a Copy button."), this._text, e("div", { class: "acts" }, save), done);
   }
 
   _say(text, bad) { text = text.replace(/^Validation error: /, ""); this._note.className = bad ? "err" : "ok"; this._note.textContent = text; }
@@ -123,7 +145,9 @@ class GuestSuiteCard extends HTMLElement {
   async _load() {
     if (!this._hass || !this._list) return;
     try {
-      const { stays } = await this._call("list");
+      const { stays, house_notes } = await this._call("list");
+      // Don't overwrite what is being typed.
+      if (this._saved === undefined || this._text.value === this._saved) this._saved = this._text.value = house_notes;
       const text = JSON.stringify(stays);
       if (text === this._last) return;
       this._last = text;
@@ -144,7 +168,7 @@ class GuestSuiteCard extends HTMLElement {
     } }, "Copy link");
     const link = e("input", { readonly: true, value: s.link, hidden: true, "aria-label": "Guest link" });
     const share = navigator.share && e("button", { onclick: () => navigator.share({
-      title: "Your suite", text: `Hi ${s.guest_name}, here are the controls for your suite. The link works until ${fmt(s.expires)}.`, url: s.link }).catch(() => {}) }, "Share");
+      title: "Your suite", text: `Hi ${s.guest_name}, here is everything for your stay. Open it and add it to your home screen. It works until ${fmt(s.expires)}.`, url: s.link }).catch(() => {}) }, "Share");
     // A second tap confirms, as some app browsers block confirm boxes.
     const cancel = e("button", { class: "bad", onclick: async () => {
       if (!cancel.dataset.sure) {
@@ -162,8 +186,9 @@ class GuestSuiteCard extends HTMLElement {
     return e("div", { class: "stay" },
       e("b", {}, s.guest_name), e("div", { class: "soft" }, `${s.status === "active" ? "Here now" : "Coming"} · ${s.num_guests} guest${s.num_guests === 1 ? "" : "s"}${s.phone ? " · " + s.phone : ""}`),
       e("div", { class: "soft" }, `Link works ${fmt(s.starts)} to ${fmt(s.expires)}`),
-      s.notes && e("div", { class: "soft" }, s.notes), link,
-      e("div", { class: "acts" }, copy, share, e("button", { onclick: () => { this._edit = s; this._build(); this._card.scrollIntoView({ block: "start" }); } }, "Change"), cancel));
+      s.message && e("div", { class: "soft" }, `Message: ${s.message}`),
+      s.notes && e("div", { class: "soft" }, `Private: ${s.notes}`), link,
+      e("div", { class: "acts" }, copy, share, e("button", { onclick: () => { this._edit = s; this._build(); this._card.scrollIntoView({ block: "start" }); } }, "Change or message"), cancel));
   }
 }
 if (!customElements.get("guest-suite-card")) {

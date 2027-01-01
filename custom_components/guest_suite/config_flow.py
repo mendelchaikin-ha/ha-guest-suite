@@ -23,12 +23,14 @@ from .const import (
     CONF_CHECK_OUT_TIME,
     CONF_ENTITIES,
     CONF_LABELS,
+    CONF_ICON,
     CONF_INFO,
     CONF_LOGO,
     CONF_MAX_TEMP,
     CONF_MIN_TEMP,
     CONF_STYLESHEET,
     CONF_TITLE,
+    CONF_WEATHER,
     CONF_WELCOME,
     DOMAIN,
 )
@@ -65,7 +67,11 @@ def _schema(hass: HomeAssistant) -> vol.Schema:
             vol.Required(CONF_MAX_TEMP, default=high): temp,
             vol.Optional(CONF_WELCOME): multiline,
             vol.Optional(CONF_INFO): selector.TemplateSelector(),
+            vol.Optional(CONF_WEATHER): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="weather")
+            ),
             vol.Optional(CONF_LOGO): selector.TextSelector(),
+            vol.Optional(CONF_ICON): selector.TextSelector(),
             vol.Optional(CONF_STYLESHEET): selector.TextSelector(),
         }
     )
@@ -75,7 +81,7 @@ def _errors(user_input: dict[str, Any]) -> dict[str, str]:
     """Allow only files from this Home Assistant's own www folder."""
     return {
         key: "not_local"
-        for key in (CONF_LOGO, CONF_STYLESHEET)
+        for key in (CONF_LOGO, CONF_ICON, CONF_STYLESHEET)
         if user_input.get(key)
         and not re.fullmatch(r"/local/(?!.*\.\.)[\w./-]+(\?v=\w+)?", user_input[key])
     }
@@ -122,7 +128,9 @@ class GuestSuiteOptions(OptionsFlow):
                             CONF_LABELS,
                             CONF_WELCOME,
                             CONF_INFO,
+                            CONF_WEATHER,
                             CONF_LOGO,
+                            CONF_ICON,
                             CONF_STYLESHEET,
                         ),
                         "",

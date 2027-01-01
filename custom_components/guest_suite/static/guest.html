@@ -5,66 +5,150 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#151b19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:,">
+<!--APP-->
 <title>Guest Suite</title>
 <style nonce="__NONCE__">
-:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#26302c;--soft:#66716b;--line:#e2ddd1;--accent:#2f6b57;--on:#fff;--lit:#f3c969;--litbg:#fdf3d6;--bad:#a33d2e}
-@media (prefers-color-scheme:dark){:root{--bg:#151b19;--card:#1f2724;--ink:#edf0ec;--soft:#a0aca5;--line:#323c38;--accent:#7fc4aa;--on:#10201a;--lit:#f3c969;--litbg:#3b3420;--bad:#f0998b}}
-*{box-sizing:border-box}
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#26302c;--soft:#5f6a64;--line:#d9d3c5;--accent:#2f6b57;--on:#fff;--lit:#2f6b57;--onlit:#fff;--well:#ebe6da;--bad:#a33d2e;--display:Georgia,"Times New Roman",serif;--script:var(--display);--hebrew:var(--display);--text:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#151b19;--card:#1f2724;--ink:#edf0ec;--soft:#a0aca5;--line:#37423d;--accent:#7fc4aa;--on:#10201a;--lit:#35705c;--onlit:#fff;--well:#2a3430;--bad:#f0998b}}
+*{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-main{max-width:520px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 16px 48px}
-h1{font-size:28px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
-h2{font-size:15px;font-weight:600;color:var(--soft);margin:28px 4px 10px}
-p{margin:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--text);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:calc(44px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))}
+p,h1,h2,dl,dd,ol{margin:0;padding:0}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg{width:24px;height:24px;fill:currentColor;flex:none;display:block}
 .soft{color:var(--soft)}
-.note{white-space:pre-line;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;overflow-wrap:anywhere}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px}
-.name{font-weight:600;overflow-wrap:anywhere}
-.sub{font-size:14px;color:var(--soft)}
-.lit{background:var(--litbg)}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.sw{flex:none;width:58px;height:34px;border-radius:17px;background:var(--line);padding:4px;transition:background .15s}
-.sw i{display:block;width:26px;height:26px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px #0004;transition:transform .15s}
-.sw[aria-checked=true]{background:var(--accent)}
-.sw[aria-checked=true] i{transform:translateX(24px)}
-input[type=range]{width:100%;height:36px;margin:4px 0 0;accent-color:var(--accent)}
-.temp{display:flex;align-items:center;justify-content:center;gap:22px;padding:14px 0 10px}
-.temp button{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);font-size:28px;line-height:1;background:var(--bg)}
-.temp b{font-size:52px;font-weight:600;line-height:1;min-width:112px;text-align:center;font-variant-numeric:tabular-nums}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.chips button{min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg)}
-.chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
-.lab{font-size:14px;color:var(--soft);margin-top:14px}
-#msg{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px}
+.pair{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+#logo{display:block;width:190px;max-height:110px;object-fit:contain;object-position:0 50%}
+h1{font:400 30px/1.1 var(--display);text-wrap:balance}
+#corner{text-align:right;font:400 19px/1.35 var(--hebrew)}
+#corner div+div{color:var(--accent)}
+#hello{font:400 34px/1.15 var(--script);color:var(--accent);margin-top:26px;overflow-wrap:anywhere}
+#clock{font:400 clamp(76px,24vw,104px)/.95 var(--display);letter-spacing:-.04em;margin-left:-3px;white-space:nowrap;font-variant-numeric:lining-nums}
+#clock span{font:400 30px var(--script);letter-spacing:0;color:var(--accent);margin-left:9px}
+#wx{text-align:right;font-size:14px;line-height:1.4;color:var(--soft)}
+#wx b{display:block;font:400 42px/1.05 var(--display);color:var(--ink)}
+#date{font:400 24px/1.25 var(--display);margin-top:12px}
+#facts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:14px;color:var(--soft)}
+.rule{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+#days{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;font-size:14px}
+#days b{display:block;font:400 19px/1.3 var(--display)}
+#times{display:flex;justify-content:space-between;gap:16px}
+#times>div+div{text-align:right}
+#times span{display:block;font-size:14px;color:var(--soft)}
+#times b i{font:400 22px var(--script);color:var(--accent);margin-left:6px}
+#times b{white-space:nowrap;font:400 42px/1.1 var(--display);font-variant-numeric:lining-nums}
+.say{border-left:3px solid var(--accent);padding-left:14px;white-space:pre-line;overflow-wrap:anywhere;font-weight:500;font-size:17px}
+.line{padding:5px 0;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px}
+.line+.line{border-top:1px solid var(--line)}
+.line b{font:400 20px/1.3 var(--display);flex:none;max-width:55%}
+.line span{text-align:right;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
+.line.copy button{display:flex;align-items:center;gap:10px;min-height:44px;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.line.copy i{font-style:normal;font-weight:500;font-size:14px;color:var(--accent)}
+.text{white-space:pre-line;overflow-wrap:anywhere;padding:8px 0}
+h2{display:flex;align-items:center;gap:16px;font:400 25px/1.2 var(--display);margin:38px 0 14px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+h2 button{order:2;font:600 15px/1 var(--text);color:var(--accent);min-height:44px;padding:0 2px}
+h2 svg{width:26px;height:26px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:9px;transition:background .2s}
+.wide{grid-column:1/-1}
+.top{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-radius:20px;min-height:58px}
+.top>svg{width:58px;height:58px;padding:16px;border-radius:20px;background:var(--well);color:var(--accent)}
+.top>div{flex:1}
+.top b{display:block;font-weight:600;line-height:1.25;overflow-wrap:break-word}
+.top small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:var(--soft);line-height:1.3;margin-top:2px}
+.on{background:var(--lit);border-color:var(--lit);color:var(--onlit)}
+.on .top>svg{background:var(--bg);color:var(--accent)}
+.on small{color:inherit;opacity:.86}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;color:inherit;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(to right,currentColor var(--v,50%),color-mix(in srgb,currentColor 28%,transparent) var(--v,50%))}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(to right,currentColor var(--v,50%),color-mix(in srgb,currentColor 28%,transparent) var(--v,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;background:currentColor;border:0}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:currentColor;border:0}
+.sw{flex:none;width:60px;height:36px;border-radius:18px;background:var(--well);border:1px solid var(--line);padding:3px;transition:background .15s}
+.sw i{display:block;width:28px;height:28px;border-radius:50%;background:var(--soft);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}
+.sw[aria-checked=true] i{background:var(--on);transform:translateX(24px)}
+.top .sw{margin-right:9px}
+.lit .top>svg{background:var(--accent);color:var(--on)}
+.lamp{margin:0 9px;border-top:1px solid var(--line);padding:6px 0}
+.room .top+.lamp{margin-top:9px}
+.lamp .row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:50px}
+.lamp b{display:block;font-weight:500;line-height:1.25}.lamp small{display:block;font-size:14px;color:var(--soft)}
+.lamp .vol{padding:0}
+.vol{display:flex;align-items:center;gap:12px;padding:4px 9px 0;color:var(--accent)}
+.go{min-height:48px;padding:0 22px;border-radius:20px;background:var(--accent);color:var(--on);font-weight:600;white-space:nowrap}
+.go.sure{background:var(--bad)}
+.temp{display:flex;align-items:center;justify-content:space-between;padding:10px 9px 18px}
+.temp button{width:64px;height:64px;border-radius:22px;background:var(--well);color:var(--accent);display:grid;place-items:center}
+.temp b{font:400 84px/1 var(--display);font-variant-numeric:lining-nums;letter-spacing:-.03em;padding-left:.2em}
+.modes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.modes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;border-radius:18px;font-size:13px;font-weight:500;color:var(--soft)}
+.modes button[aria-pressed=true]{background:var(--lit);color:var(--onlit)}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;margin:8px 9px 0;border-top:1px solid var(--line);font-weight:500}
+.pick select{min-height:44px;font-size:16px;font-weight:600;color:var(--accent);background:var(--card);text-align:right;max-width:60%}
+.keys{display:flex;align-items:center;gap:6px}
+.keys button{width:48px;height:48px;border-radius:18px;display:grid;place-items:center}
+.keys button.mid{background:var(--accent);color:var(--on)}
+#msg{position:fixed;z-index:2;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 18px}
+#app{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:56px}
+#app svg{color:var(--accent);width:28px;height:28px}
+#app b{display:block;font:400 20px/1.25 var(--display)}
+#app small{display:block;font-size:14px;color:var(--soft)}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:var(--soft);font-size:15px}
+footer b{display:block;color:var(--ink);font:400 22px/1.35 var(--display);text-wrap:balance}
+dialog{border:0;padding:24px 22px calc(22px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:28px 28px 0 0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 6px;font-size:28px}dialog h2::after{display:none}
+dialog ol{list-style:none;margin:16px 0}
+dialog li{display:flex;align-items:center;gap:14px;min-height:60px;border-top:1px solid var(--line);padding:8px 0}
+dialog li svg{width:44px;height:44px;padding:10px;border-radius:14px;background:var(--well);color:var(--accent)}
+dialog .go{width:100%;min-height:52px;margin-top:14px}
+dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
+@media (min-width:600px){dialog{margin:auto;border-radius:28px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-#logo{display:block;max-width:190px;max-height:80px;margin:0 0 26px}
-#info{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
-#info .line{flex:1 0 100%;font-size:20px}
-#info .fact span{display:block;font-size:14px;color:var(--soft)}
-#info .fact b{font-size:24px;font-weight:600}
-.big{min-height:48px;padding:10px 22px;border-radius:24px;background:var(--accent);color:var(--on);font-weight:600}
-.big.sure{background:var(--bad)}
 </style>
 <!--STYLESHEET-->
 </head>
 <body>
 <main>
-  <!--LOGO-->
-  <h1 id="title">One moment…</h1>
+  <div class="pair"><!--LOGO--><div id="corner"></div></div>
+  <p id="hello">One moment…</p>
   <p id="sub" class="soft"></p>
-  <div id="info" hidden></div>
-  <h2 id="wh" hidden>Good to know</h2>
-  <p id="welcome" class="note" hidden></p>
+  <div id="now" hidden>
+    <div class="pair"><div id="clock"></div><div id="wx"></div></div>
+    <p id="date"></p>
+    <div id="facts"></div>
+  </div>
+  <div id="note" class="rule" hidden><p class="say"></p></div>
+  <div id="times" class="rule" hidden></div>
+  <div id="days" class="rule" hidden></div>
+  <div id="rows" class="rule" hidden></div>
+  <div class="rule" id="appbox" hidden><button id="app" hidden><div><b>Keep this on your phone</b><small>Add it to your home screen, like an app</small></div></button></div>
   <div id="list"></div>
+  <footer id="end" hidden>Your link works until<b id="until"></b></footer>
 </main>
+<dialog id="how" aria-labelledby="howto">
+  <h2 id="howto">Add it to your home screen</h2>
+  <p class="soft">It opens like an app. Nothing to download and no password.</p>
+  <ol id="steps"></ol>
+  <p id="browser" class="soft"></p>
+  <button id="done" class="go">Got it</button>
+  <button id="copylink" class="plain">Copy the link</button>
+</dialog>
 <div id="msg" role="status" hidden></div>
 <script nonce="__NONCE__">
 (() => {
   const base = location.pathname.replace(/\/$/, "");
   const $ = (id) => document.getElementById(id);
+  const ICONS = {"lock":"M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z","unlock":"M18 1C15.24 1 13 3.24 13 6V8H4C2.9 8 2 8.89 2 10V20C2 21.11 2.9 22 4 22H16C17.11 22 18 21.11 18 20V10C18 8.9 17.11 8 16 8H15V6C15 4.34 16.34 3 18 3C19.66 3 21 4.34 21 6V8H23V6C23 3.24 20.76 1 18 1M10 13C11.1 13 12 13.89 12 15C12 16.11 11.11 17 10 17C8.9 17 8 16.11 8 15C8 13.9 8.9 13 10 13Z","climate":"M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z","light":"M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z","music":"M21,3V15.5A3.5,3.5 0 0,1 17.5,19A3.5,3.5 0 0,1 14,15.5A3.5,3.5 0 0,1 17.5,12C18.04,12 18.55,12.12 19,12.34V6.47L9,8.6V17.5A3.5,3.5 0 0,1 5.5,21A3.5,3.5 0 0,1 2,17.5A3.5,3.5 0 0,1 5.5,14C6.04,14 6.55,14.12 7,14.34V6L21,3Z","speaker":"M12,12A3,3 0 0,0 9,15A3,3 0 0,0 12,18A3,3 0 0,0 15,15A3,3 0 0,0 12,12M12,20A5,5 0 0,1 7,15A5,5 0 0,1 12,10A5,5 0 0,1 17,15A5,5 0 0,1 12,20M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8C10.89,8 10,7.1 10,6C10,4.89 10.89,4 12,4M17,2H7C5.89,2 5,2.89 5,4V20A2,2 0 0,0 7,22H17A2,2 0 0,0 19,20V4C19,2.89 18.1,2 17,2Z","vacuum":"M12,2C14.65,2 17.19,3.06 19.07,4.93L17.65,6.35C16.15,4.85 14.12,4 12,4C9.88,4 7.84,4.84 6.35,6.35L4.93,4.93C6.81,3.06 9.35,2 12,2M3.66,6.5L5.11,7.94C4.39,9.17 4,10.57 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,10.57 19.61,9.17 18.88,7.94L20.34,6.5C21.42,8.12 22,10.04 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12C2,10.04 2.58,8.12 3.66,6.5M12,6A6,6 0 0,1 18,12C18,13.59 17.37,15.12 16.24,16.24L14.83,14.83C14.08,15.58 13.06,16 12,16C10.94,16 9.92,15.58 9.17,14.83L7.76,16.24C6.63,15.12 6,13.59 6,12A6,6 0 0,1 12,6M12,8A1,1 0 0,0 11,9A1,1 0 0,0 12,10A1,1 0 0,0 13,9A1,1 0 0,0 12,8Z","more":"M8 13C6.14 13 4.59 14.28 4.14 16H2V18H4.14C4.59 19.72 6.14 21 8 21S11.41 19.72 11.86 18H22V16H11.86C11.41 14.28 9.86 13 8 13M8 19C6.9 19 6 18.1 6 17C6 15.9 6.9 15 8 15S10 15.9 10 17C10 18.1 9.1 19 8 19M19.86 6C19.41 4.28 17.86 3 16 3S12.59 4.28 12.14 6H2V8H12.14C12.59 9.72 14.14 11 16 11S19.41 9.72 19.86 8H22V6H19.86M16 9C14.9 9 14 8.1 14 7C14 5.9 14.9 5 16 5S18 5.9 18 7C18 8.1 17.1 9 16 9Z","info":"M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z","clock":"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z","play":"M8,5.14V19.14L19,12.14L8,5.14Z","pause":"M14,19H18V5H14M6,19H10V5H6V19Z","next":"M16,18H18V6H16M6,18L14.5,12L6,6V18Z","previous":"M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z","volume":"M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z","off":"M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13","heat":"M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z","cool":"M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z","auto":"M12,6V9L16,5L12,1V4A8,8 0 0,0 4,12C4,13.57 4.46,15.03 5.24,16.26L6.7,14.8C6.25,13.97 6,13 6,12A6,6 0 0,1 12,6M18.76,7.74L17.3,9.2C17.74,10.04 18,11 18,12A6,6 0 0,1 12,18V15L8,19L12,23V20A8,8 0 0,0 20,12C20,10.43 19.54,8.97 18.76,7.74Z","dry":"M12,3.25C12,3.25 6,10 6,14C6,17.32 8.69,20 12,20A6,6 0 0,0 18,14C18,10 12,3.25 12,3.25M14.47,9.97L15.53,11.03L9.53,17.03L8.47,15.97M9.75,10A1.25,1.25 0 0,1 11,11.25A1.25,1.25 0 0,1 9.75,12.5A1.25,1.25 0 0,1 8.5,11.25A1.25,1.25 0 0,1 9.75,10M14.25,14.5A1.25,1.25 0 0,1 15.5,15.75A1.25,1.25 0 0,1 14.25,17A1.25,1.25 0 0,1 13,15.75A1.25,1.25 0 0,1 14.25,14.5Z","fan":"M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z","phone":"M17,1H7A2,2 0 0,0 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3A2,2 0 0,0 17,1M17,19H7V5H17V19M16,13H13V8H11V13H8L12,17L16,13Z","share":"M12,1L8,5H11V14H13V5H16M18,23H6C4.89,23 4,22.1 4,21V9A2,2 0 0,1 6,7H9V9H6V21H18V9H15V7H18A2,2 0 0,1 20,9V21A2,2 0 0,1 18,23Z","dots":"M16,12A2,2 0 0,1 18,10A2,2 0 0,1 20,12A2,2 0 0,1 18,14A2,2 0 0,1 16,12M10,12A2,2 0 0,1 12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12M4,12A2,2 0 0,1 6,10A2,2 0 0,1 8,12A2,2 0 0,1 6,14A2,2 0 0,1 4,12Z","dotsv":"M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z","plus":"M19,19V5H5V19H19M19,3A2,2 0 0,1 21,5V19A2,2 0 0,1 19,21H5A2,2 0 0,1 3,19V5C3,3.89 3.9,3 5,3H19M11,7H13V11H17V13H13V17H11V13H7V11H11V7Z","check":"M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z","close":"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z","plug":"M8,7H10V12H8V7M4.22,2H19.78C21,2 22,3 22,4.22V19.78A2.22,2.22 0 0,1 19.78,22H4.22C3,22 2,21 2,19.78V4.22A2.22,2.22 0 0,1 4.22,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4M14,7.5H16V11.5H14V7.5M10.5,16.25A1.5,1.5 0 0,1 12,14.75A1.5,1.5 0 0,1 13.5,16.25V17H10.5V16.25Z","minus":"M19,13H5V11H19V13Z","add":"M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z","home":"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z","bed":"M19,7H11V14H3V5H1V20H3V17H21V20H23V11A4,4 0 0,0 19,7M7,13A3,3 0 0,0 10,10A3,3 0 0,0 7,7A3,3 0 0,0 4,10A3,3 0 0,0 7,13Z","sun":"M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z"};
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
@@ -72,20 +156,32 @@ input[type=range]{width:100%;height:36px;margin:4px 0 0;accent-color:var(--accen
       else if (k === "class") n.className = v;
       else if (v !== undefined && v !== null) n.setAttribute(k, v);
     }
-    n.append(...kids.filter((x) => x !== null));
+    n.append(...kids.filter((x) => x !== null && x !== undefined));
     return n;
   };
-  const MODES = { off: "Off", heat: "Heat", cool: "Cool", auto: "Auto", heat_cool: "Auto", dry: "Dry", fan_only: "Fan" };
+  const icon = (name) => {
+    const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", ICONS[name]); s.append(p);
+    return s;
+  };
+  const MODES = { off: ["Off", "off"], heat: ["Heat", "heat"], cool: ["Cool", "cool"], auto: ["Auto", "auto"], heat_cool: ["Auto", "auto"], dry: ["Dry", "dry"], fan_only: ["Fan", "fan"] };
+  const SKY = { sunny: "Sunny", "clear-night": "Clear", partlycloudy: "Partly cloudy", cloudy: "Cloudy", rainy: "Rain", pouring: "Heavy rain", lightning: "Lightning", "lightning-rainy": "Thunderstorm", snowy: "Snow", "snowy-rainy": "Snow and rain", fog: "Fog", windy: "Windy", "windy-variant": "Windy", hail: "Hail", exceptional: "Unusual weather" };
   const words = (s) => (s = String(s).replace(/_/g, " "), s.charAt(0).toUpperCase() + s.slice(1));
-  let busyUntil = 0, dragging = false, timer, msgTimer, tempTimer, data;
+  const num = (v) => v !== null && v !== undefined && v !== "" && isFinite(v);
+  const deg = (v) => `${Math.round(v)}°`;
+  let busyUntil = 0, dragging = false, timer, msgTimer, tempTimer, data, seen, said;
 
   const say = (text) => {
     $("msg").textContent = text; $("msg").hidden = false;
     clearTimeout(msgTimer); msgTimer = setTimeout(() => ($("msg").hidden = true), 4000);
   };
-  const when = (iso) => new Intl.DateTimeFormat("en-US", {
-    weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: data.time_zone,
-  }).format(new Date(iso));
+  const show = (d, opts) => new Intl.DateTimeFormat("en-US", { timeZone: data.time_zone, ...opts }).format(d);
+  const when = (iso) => show(new Date(iso), { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); say("Copied"); }
+    catch { say("Couldn't copy. Press and hold the text instead."); }
+  }
 
   async function send(key, command, value) {
     busyUntil = Date.now() + 2500;
@@ -97,126 +193,234 @@ input[type=range]{width:100%;height:36px;margin:4px 0 0;accent-color:var(--accen
       if (r.status === 429) say("That was a lot of taps. Wait a minute and try again.");
       else if (!r.ok) { busyUntil = 0; say("That device didn't respond. Try again."); }
     } catch { busyUntil = 0; say("No connection. Check your internet and try again."); }
+    seen = null;
     clearTimeout(timer); timer = setTimeout(load, Math.max(300, busyUntil - Date.now()));
   }
   // Show the change at once; the next refresh corrects it if the device disagrees.
-  const change = (e, patch, command, value) => { Object.assign(e, patch); draw(); send(e.key, command, value); };
+  const change = (e, patch, command, value) => { Object.assign(e, patch); draw(); return send(e.key, command, value); };
 
-  const toggle = (e) => {
-    const on = e.state === "on";
-    return el("button", { class: "sw", role: "switch", "aria-checked": on, "aria-label": e.name, id: "sw" + e.key,
-      onclick: () => change(e, { state: on ? "off" : "on" }, on ? "off" : "on") }, el("i"));
+  const head = (e, pic, sub, control) => el("div", { class: "top" }, icon(pic),
+    el("div", {}, el("b", {}, e.name), sub ? el("small", {}, sub) : null), control);
+  const slider = (e, kind, min, value, label, moved) => {
+    const r = el("input", { type: "range", min, max: 100, value, "aria-label": `${e.name} ${label}`, id: kind + e.key });
+    const fill = () => r.style.setProperty("--v", `${((r.value - min) / (100 - min)) * 100}%`);
+    fill();
+    r.addEventListener("input", () => { dragging = true; fill(); if (moved) moved(r.value); });
+    r.addEventListener("change", () => { dragging = false; change(e, { [kind]: +r.value }, kind, +r.value); });
+    return r;
   };
-  const head = (e, sub, control) => el("div", { class: "row" },
-    el("div", {}, el("div", { class: "name" }, e.name), sub ? el("div", { class: "sub" }, sub) : null), control || null);
-
-  function light(e) {
+  const onOff = (e, pic, sub) => {
     const on = e.state === "on";
-    const card = el("div", { class: "card" + (on ? " lit" : "") }, head(e, on ? (e.dimmable ? e.brightness + "%" : "On") : "Off", toggle(e)));
-    if (on && e.dimmable) {
-      const r = el("input", { type: "range", min: 1, max: 100, value: e.brightness || 1, "aria-label": e.name + " brightness", id: "br" + e.key });
-      r.addEventListener("input", () => { dragging = true; card.querySelector(".sub").textContent = r.value + "%"; });
-      r.addEventListener("change", () => { dragging = false; change(e, { brightness: +r.value }, "brightness", +r.value); });
-      card.append(r);
+    return el("button", { class: "top", role: "switch", "aria-checked": on, "aria-label": e.name, id: "sw" + e.key,
+      onclick: () => change(e, { state: on ? "off" : "on" }, on ? "off" : "on") },
+      icon(pic), el("div", {}, el("b", {}, e.name), el("small", {}, sub || (on ? "On" : "Off"))));
+  };
+
+  const sw = (on, label, id, press) => el("button", { class: "sw", role: "switch", "aria-checked": on, "aria-label": label, id, onclick: press }, el("i"));
+  const flip = (e, on) => change(e, { state: on ? "on" : "off" }, on ? "on" : "off");
+  const level = (e) => (!e.available ? "Not responding" : e.state !== "on" ? "Off" : e.dimmable ? `On, ${e.brightness}%` : "On");
+  const dimmer = (e, small) => e.available && e.state === "on" && e.dimmable
+    ? el("div", { class: "vol" }, icon("sun"), slider(e, "brightness", 1, e.brightness || 1, "brightness", (v) => (small.textContent = `On, ${v}%`))) : null;
+  // One card for each room: a switch for the whole room, then each light in it.
+  function room(name, all) {
+    const some = all.filter((e) => e.available), lit = some.filter((e) => e.state === "on"), on = lit.length > 0, one = all.length === 1;
+    const small = el("small", {}, one ? level(all[0]) : !some.length ? "Not responding" : !on ? "All off" : lit.length === some.length ? "All on" : `${lit.length} of ${some.length} on`);
+    const t = el("div", { class: "tile wide room" + (on ? " lit" : "") }, el("div", { class: "top" }, icon("light"),
+      el("div", {}, el("b", {}, name), small),
+      some.length ? sw(on, one ? name : `All ${name} lights`, "room" + all[0].key, () => { for (const e of on ? lit : some) flip(e, !on); }) : null));
+    if (one) t.append(dimmer(all[0], small) || "");
+    else for (const e of all) {
+      const s = el("small", {}, level(e));
+      t.append(el("div", { class: "lamp" }, el("div", { class: "row" }, el("div", {}, el("b", {}, e.name), s),
+        e.available ? sw(e.state === "on", `${name} ${e.name}`, "sw" + e.key, () => flip(e, e.state !== "on")) : null), dimmer(e, s)));
     }
-    return card;
+    return t;
   }
+  const rooms = (list) => {
+    const by = new Map();
+    for (const e of list) { const k = e.room || e.key; by.set(k, [...(by.get(k) || []), e]); }
+    return [...by.values()].map((l) => room(l.length > 1 || (l[0].room && l[0].room !== l[0].name) ? l[0].room : l[0].name, l));
+  };
   function climate(e) {
-    const now = e.current == null ? "" : `Now ${e.current}${data.unit}`;
-    const card = el("div", { class: "card" }, head(e, now));
-    if (e.state !== "off" && e.target != null) {
+    const t = el("div", { class: "tile wide" }, head(e, "climate", num(e.current) ? `${deg(e.current)} in the room now` : null));
+    if (e.state !== "off" && num(e.target)) {
       const step = (d) => {
-        const t = Math.min(e.max, Math.max(e.min, e.target + d * e.step));
-        if (t === e.target) return say(`The range is ${e.min} to ${e.max}${data.unit}.`);
-        e.target = t; busyUntil = Date.now() + 3000; draw();
+        const to = Math.min(e.max, Math.max(e.min, e.target + d * e.step));
+        if (to === e.target) return say(`You can set it from ${e.min}° to ${e.max}°.`);
+        e.target = to; busyUntil = Date.now() + 3000; draw();
         clearTimeout(tempTimer); tempTimer = setTimeout(() => send(e.key, "temperature", e.target), 700);
       };
-      card.append(el("div", { class: "temp" },
-        el("button", { "aria-label": "Cooler", id: "dn" + e.key, onclick: () => step(-1) }, "−"),
+      t.append(el("div", { class: "temp" },
+        el("button", { "aria-label": "Cooler", id: "dn" + e.key, onclick: () => step(-1) }, icon("minus")),
         el("b", { "aria-live": "polite" }, `${e.target}°`),
-        el("button", { "aria-label": "Warmer", id: "up" + e.key, onclick: () => step(1) }, "+")));
+        el("button", { "aria-label": "Warmer", id: "up" + e.key, onclick: () => step(1) }, icon("add"))));
     }
-    const chips = (label, all, cur, field, command, name) => {
-      card.append(el("div", { class: "lab" }, label), el("div", { class: "chips", role: "group", "aria-label": label },
-        ...all.map((v) => el("button", { "aria-pressed": v === cur, id: command + v + e.key,
-          onclick: () => v !== cur && change(e, { [field]: v }, command, v) }, name(v)))));
-    };
-    chips("Mode", e.modes, e.state, "state", "mode", (v) => MODES[v] || words(v));
-    if (e.state !== "off" && e.fans.length) chips("Fan", e.fans, e.fan, "fan", "fan", words);
-    return card;
+    t.append(el("div", { class: "modes", role: "group", "aria-label": "Mode" }, ...e.modes.map((m) =>
+      el("button", { "aria-pressed": m === e.state, id: "mode" + m + e.key, onclick: () => m !== e.state && change(e, { state: m }, "mode", m) },
+        icon((MODES[m] || [, "more"])[1]), (MODES[m] || [words(m)])[0]))));
+    if (e.state !== "off" && e.fans.length) {
+      const s = el("select", { id: "fan" + e.key }, ...e.fans.map((f) => el("option", { value: f }, words(f))));
+      s.value = e.fan;
+      s.addEventListener("focus", () => (dragging = true));
+      s.addEventListener("blur", () => (dragging = false));
+      s.addEventListener("change", () => { dragging = false; s.blur(); change(e, { fan: s.value }, "fan", s.value); });
+      t.append(el("label", { class: "pick" }, "Fan speed", s));
+    }
+    return t;
   }
-  const acts = (e, names) => el("div", { class: "chips" }, ...e.commands.filter((c) => names[c]).map((c) =>
-    el("button", { id: c + e.key, onclick: () => send(e.key, c) }, names[c])));
   let sure = null;
   function lock(e) {
-    const locked = e.state === "locked";
-    const moving = e.state === "locking" || e.state === "unlocking";
-    const ask = sure === e.key;
-    const words_ = { locked: "Locked", unlocked: "Unlocked", locking: "Locking…", unlocking: "Unlocking…", jammed: "Jammed. Check the door." };
+    const locked = e.state === "locked", moving = e.state === "locking" || e.state === "unlocking", ask = sure === e.key;
+    const text = { locking: "Locking…", unlocking: "Unlocking…", jammed: "Jammed. Check the door." };
     const press = () => {
       // Opening the door takes two taps, so a stray touch can't do it.
       if (locked && !ask) { sure = e.key; setTimeout(() => { sure = null; draw(); }, 4000); return draw(); }
       sure = null;
       change(e, { state: locked ? "unlocking" : "locking" }, locked ? "unlock" : "lock");
     };
-    return el("div", { class: "card" }, head(e, words_[e.state] || words(e.state), moving ? null :
-      el("button", { class: "big" + (ask && locked ? " sure" : ""), id: "lk" + e.key, onclick: press }, locked ? (ask ? "Tap again" : "Unlock") : "Lock")));
+    return el("div", { class: "tile wide" }, head(e, locked ? "lock" : "unlock", text[e.state] || words(e.state), moving ? null :
+      el("button", { class: "go" + (ask && locked ? " sure" : ""), id: "lk" + e.key, onclick: press }, locked ? (ask ? "Tap again" : "Unlock") : "Lock")));
   }
   function media(e) {
-    const on = e.state === "playing";
-    const card = el("div", { class: "card" }, head(e, e.playing && (on || e.state === "paused") ? e.playing : words(e.state)),
-      acts({ ...e, commands: ["previous", on ? "pause" : "play", "next"].filter((c) => e.commands.includes(c)) },
-        { previous: "Back", play: "Play", pause: "Pause", next: "Next" }));
-    if (e.volume != null) {
-      const r = el("input", { type: "range", min: 0, max: 100, value: e.volume, "aria-label": e.name + " volume", id: "vo" + e.key });
-      r.addEventListener("input", () => { dragging = true; });
-      r.addEventListener("change", () => { dragging = false; change(e, { volume: +r.value }, "volume", +r.value); });
-      card.append(el("div", { class: "lab" }, "Volume"), r);
-    }
-    return card;
+    const on = e.state === "playing", key = (c, label, mid) => e.commands.includes(c)
+      ? el("button", { id: c + e.key, class: mid ? "mid" : "", "aria-label": label, onclick: () => send(e.key, c) }, icon(c)) : null;
+    const keys = el("div", { class: "keys" }, key("previous", "Back"), on ? key("pause", "Pause", 1) : key("play", "Play", 1), key("next", "Next"));
+    const t = el("div", { class: "tile wide" }, head(e, "speaker", e.playing && (on || e.state === "paused") ? e.playing : e.state === "off" ? "Off" : on ? "Playing" : "Nothing playing", keys.children.length ? keys : null));
+    if (num(e.volume)) t.append(el("div", { class: "vol" }, icon("volume"), slider(e, "volume", 0, e.volume, "volume")));
+    return t;
   }
-  const vacuum = (e) => el("div", { class: "card" }, head(e, e.state === "docked" ? "On its dock" : words(e.state)),
-    acts({ ...e, commands: e.commands.filter((c) => c !== (e.state === "cleaning" ? "start" : "pause") && !(c === "dock" && e.state === "docked")) },
-      { start: "Start cleaning", pause: "Pause", dock: "Send to dock" }));
+  function vacuum(e) {
+    const busy = e.state === "cleaning", b = (c, label) => e.commands.includes(c) ? el("button", { class: "go", id: c + e.key, onclick: () => send(e.key, c) }, label) : null;
+    return el("div", { class: "tile wide" }, head(e, "vacuum", e.state === "docked" ? "On its dock" : words(e.state),
+      busy || e.state === "returning" ? (busy && b("dock", "Send home")) || b("pause", "Pause") : b("start", "Clean")));
+  }
   function one(e) {
-    if (!e.available) return el("div", { class: "card" }, head(e, "Not responding right now"));
-    if (e.type === "light") return light(e);
-    if (e.type === "climate") return climate(e);
-    if (e.type === "lock") return lock(e);
-    if (e.type === "media_player") return media(e);
-    if (e.type === "vacuum") return vacuum(e);
-    if (e.type === "switch") return el("div", { class: "card" }, head(e, e.state === "on" ? "On" : "Off", toggle(e)));
-    return el("div", { class: "card" }, head(e, null, el("div", {}, `${words(e.state)} ${e.unit || ""}`.trim())));
+    if (!e.available) return el("div", { class: "tile" + (["light", "switch"].includes(e.type) ? "" : " wide") }, head(e, ({ lock: "lock", climate: "climate", light: "light", media_player: "speaker", vacuum: "vacuum" })[e.type] || "plug", "Not responding"));
+    const draws = { climate, lock, media_player: media, vacuum };
+    if (draws[e.type]) return draws[e.type](e);
+    if (e.type === "switch") return el("div", { class: "tile" + (e.state === "on" ? " on" : "") }, onOff(e, "plug"));
+    return el("div", { class: "tile" }, head(e, "info", `${words(e.state)} ${e.unit || ""}`.trim()));
+  }
+
+  // "Password: abc" becomes a row that copies with one tap; anything else stays as written.
+  const note = (text) => text.split("\n").filter((l) => l.trim()).map((l) => {
+    const m = l.match(/^\s*([^:]{1,30}):\s+(.+?)\s*$/);
+    if (!m) return el("p", { class: "text" }, l.trim());
+    if (!/pass|code|pin\b|wi-?fi|network|phone|call/i.test(m[1])) return el("div", { class: "line" }, el("b", {}, m[1]), el("span", {}, m[2]));
+    return el("div", { class: "line copy" }, el("b", {}, m[1]), el("button", { "aria-label": `Copy ${m[1]}`, onclick: () => copy(m[2]) }, m[2], el("i", {}, "Copy")));
+  });
+  const clockText = (v) => { const m = v.match(/^(\S+)\s+([AP]M)$/i); return el("b", {}, m ? m[1] : v, m ? el("i", {}, m[2].toLowerCase()) : null); };
+  const heading = (pic, text, extra) => el("h2", {}, icon(pic), text, extra);
+
+  function tick() {
+    if (!data || data.status !== "active") return;
+    const now = new Date(), [t, ap] = show(now, { hour: "numeric", minute: "2-digit" }).split(/\s/);
+    const text = t + (ap || "");
+    if ($("clock").dataset.t === text) return;
+    $("clock").dataset.t = text;
+    $("clock").replaceChildren(t, el("span", {}, (ap || "").toLowerCase()));
+    $("date").textContent = show(now, { weekday: "long", month: "long", day: "numeric" });
+  }
+  function weather(w) {
+    $("wx").hidden = $("facts").hidden = $("days").hidden = !w;
+    if (!w) return;
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: data.time_zone }).format(new Date());
+    const t = w.days.find((d) => d.date === today), span = (d) => [d.high, d.low].filter(num).map(deg).join(" / ");
+    $("wx").replaceChildren(num(w.temperature) ? el("b", {}, deg(w.temperature)) : "", SKY[w.state] || words(w.state), ...(t ? [el("br"), span(t)] : []));
+    $("facts").replaceChildren(...[
+      num(w.humidity) && `${Math.round(w.humidity)}% humidity`,
+      num(w.wind_speed) && `${Math.round(w.wind_speed)} ${w.wind_speed_unit || ""} wind`,
+      num(w.uv_index) && w.uv_index >= 1 && `UV ${Math.round(w.uv_index)}`].filter(Boolean).map((x) => el("span", {}, x)));
+    const next = w.days.filter((d) => d.date > today).slice(0, 3);
+    $("days").hidden = !next.length;
+    $("days").replaceChildren(...next.map((d) => el("div", {},
+      el("b", {}, new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(d.date + "T12:00Z"))),
+      el("div", {}, span(d)), el("div", { class: "soft" }, SKY[d.state] || words(d.state || "")))));
   }
 
   function draw() {
     const focus = document.activeElement && document.activeElement.id;
-    document.title = data.title || "Guest Suite";
     const active = data.status === "active";
-    if (active) {
-      $("title").textContent = `Welcome, ${data.guest}`;
-      $("sub").textContent = `${data.title}. This page works until ${when(data.expires)}.`;
-    } else if (data.status === "upcoming") {
-      $("title").textContent = `See you soon, ${data.guest}`;
-      $("sub").textContent = `Your controls for ${data.title} open here on ${when(data.starts)}.`;
-    } else {
-      $("title").textContent = "This link has ended";
-      $("sub").textContent = "If you're still staying, ask your host for a new one.";
-    }
+    document.title = data.title || "Guest Suite";
+    document.documentElement.dataset.look = data.look || "";
+    if ($("title")) $("title").textContent = data.title || "Guest Suite";
+    const guest = (data.guest || "").replace(/^the\s+(?=\S)/i, "");
+    $("hello").textContent = active ? `Welcome ${guest}` : data.status === "upcoming" ? `See you soon ${guest}` : "This link has ended";
+    $("sub").hidden = active;
+    $("sub").textContent = data.status === "upcoming" ? `Everything for your stay opens here on ${when(data.starts)}.` : active ? "" : "If you're still staying, ask your host for a new one.";
+    $("now").hidden = !active;
+    tick();
     const info = (active && data.info) || [];
-    $("info").hidden = !info.length;
-    $("info").replaceChildren(...info.map((i) => i.label
-      ? el("div", { class: "fact" }, el("span", {}, i.label), el("b", {}, i.value))
-      : el("div", { class: "line", dir: "auto" }, i.value)));
-    $("welcome").textContent = data.welcome || "";
-    $("welcome").hidden = $("wh").hidden = !(active && data.welcome);
-    const groups = [["Door", ["lock"]], ["Climate", ["climate"]], ["Lights", ["light"]], ["Music", ["media_player"]], ["Cleaning", ["vacuum"]], ["More", ["switch", "sensor", "binary_sensor"]]];
-    $("list").replaceChildren(...(active ? groups : []).flatMap(([name, types]) => {
-      const some = data.entities.filter((e) => types.includes(e.type));
-      return some.length ? [el("h2", {}, name), ...some.map(one)] : [];
-    }));
+    const first = info.findIndex((i) => i.heading), top = first < 0 ? info : info.slice(0, first);
+    const big = top.filter((i) => i.label && /^\d{1,2}:\d\d/.test(i.value)), rows = top.filter((i) => i.label && !big.includes(i));
+    const line = (i) => el("div", { class: "line" }, el("b", {}, i.label), el("span", { dir: "auto" }, i.value));
+    $("corner").replaceChildren(...top.filter((i) => !i.label).map((i) => el("div", { dir: "auto" }, i.value)));
+    weather(active ? data.weather : null);
+    $("times").hidden = !big.length;
+    $("times").replaceChildren(...big.map((i) => el("div", {}, el("span", {}, i.label), clockText(i.value))));
+    $("note").hidden = !(active && data.message);
+    $("note").firstElementChild.textContent = data.message || "";
+    if (active && said !== undefined && data.message && data.message !== said) say("You have a new message from your host.");
+    said = data.message || "";
+    $("rows").hidden = !rows.length;
+    $("rows").replaceChildren(...rows.map(line));
+
+    const out = [];
+    if (active) {
+      if (data.welcome) out.push(heading("home", "Good to know"), ...note(data.welcome));
+      const groups = [["Door", "lock", ["lock"]], ["Climate", "climate", ["climate"]], ["Lights", "light", ["light"]], ["Music", "music", ["media_player"]], ["Cleaning", "vacuum", ["vacuum"]], ["More", "more", ["switch", "sensor", "binary_sensor"]]];
+      for (const [name, pic, types] of groups) {
+        const some = data.entities.filter((e) => types.includes(e.type));
+        if (!some.length) continue;
+        const lit = name === "Lights" ? some.filter((e) => e.state === "on") : [];
+        out.push(heading(pic, name, lit.length > 1 ? el("button", { id: "alloff", onclick: () => {
+          for (const e of lit) e.state = "off";
+          draw(); for (const e of lit) send(e.key, "off");
+        } }, "All off") : null), el("div", { class: "grid" }, ...(name === "Lights" ? rooms(some) : some.map(one))));
+      }
+      let list = null;
+      for (const i of first < 0 ? [] : info.slice(first)) {
+        if (i.heading) { out.push(heading("clock", i.heading), (list = el("div"))); continue; }
+        list.append(i.label ? line(i) : el("p", { class: "text", dir: "auto" }, i.value));
+      }
+    }
+    $("list").replaceChildren(...out);
+    $("end").hidden = data.status === "ended";
+    if (data.expires) $("until").textContent = when(data.expires);
+    offer();
+    document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).backgroundColor;
     if (focus && $(focus)) $(focus).focus({ preventScroll: true });
   }
+
+  // ---- home screen ----
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let prompter = null;
+  addEventListener("beforeinstallprompt", (ev) => { ev.preventDefault(); prompter = ev; if (data) offer(); });
+  addEventListener("appinstalled", () => { prompter = null; $("how").close(); $("appbox").hidden = true; say("Added. Open it from your home screen any time."); });
+  function offer() {
+    $("appbox").hidden = $("app").hidden = data.status === "ended" || standalone() || !(ios || android || prompter);
+  }
+  $("app").addEventListener("click", async () => {
+    if (prompter) { const p = prompter; prompter = null; p.prompt(); return; }
+    const steps = ios ? [
+      ["share", "Tap Share. If you don't see it, tap the three dots first."],
+      ["plus", "Scroll down and tap Add to Home Screen."],
+      ["check", "Leave Open as Web App on, then tap Add."],
+    ] : [
+      ["dotsv", "Tap the three dots at the top of the browser."],
+      ["phone", "Tap Add to Home screen or Install app."],
+      ["check", "Tap Install or Add."],
+    ];
+    $("browser").textContent = `Don't see it? Copy the link and open it in ${ios ? "Safari" : "Chrome"}.`;
+    $("steps").replaceChildren(...steps.map(([i, t]) => el("li", {}, icon(i), t)));
+    $("how").showModal();
+  });
+  $("copylink").addEventListener("click", () => { copy(location.href); $("how").close(); });
+  $("done").addEventListener("click", () => $("how").close());
+  $("how").addEventListener("click", (ev) => { if (ev.target === $("how")) $("how").close(); });
+  $("app").prepend(icon("phone"));
 
   async function load() {
     clearTimeout(timer);
@@ -227,18 +431,17 @@ input[type=range]{width:100%;height:36px;margin:4px 0 0;accent-color:var(--accen
         if (!r.ok) throw 0;
         const text = await r.text();
         // A tap while this was on its way is newer than what came back.
-        if (!dragging && Date.now() >= busyUntil) {
-          data = JSON.parse(text); draw();
-        }
+        if (!dragging && Date.now() >= busyUntil && text !== seen) { seen = text; data = JSON.parse(text); draw(); }
         if (data && data.status !== "active") wait = 60000;
       }
     } catch {
       if (data) say("Can't reach the suite right now. Trying again.");
-      else { $("title").textContent = "Can't reach the suite"; $("sub").textContent = "This page keeps trying on its own."; }
+      else { $("hello").textContent = "Can't reach the suite"; $("sub").hidden = false; $("sub").textContent = "This page keeps trying on its own."; }
       wait = 10000;
     }
     clearTimeout(timer); timer = setTimeout(load, wait);
   }
+  setInterval(tick, 1000);
   document.addEventListener("visibilitychange", () => document.hidden || load());
   load();
 })();

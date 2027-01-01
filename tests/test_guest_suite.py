@@ -1,8 +1,11 @@
 """End to end: real HTTP, a real local calendar, practice devices."""
 
+from base64 import b64encode
 from datetime import timedelta
+from io import BytesIO
 import json
 
+from PIL import Image
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -10,6 +13,7 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
+from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.setup import async_setup_component
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
@@ -48,6 +52,11 @@ async def suite(hass, freezer, hass_client_no_auth, tmp_path):
             "temperature": 70,
         },
     )
+    (tmp_path / "www").mkdir()
+    picture = BytesIO()
+    Image.new("RGB", (300, 300), "red").save(picture, "PNG")
+    (tmp_path / "www" / "icon.txt").write_bytes(b64encode(picture.getvalue()))
+    hass.states.async_set("weather.home", "rainy", {"temperature": 41.6, "humidity": 80})
     hass.states.async_set("lock.front", "locked")
     hass.states.async_set("light.kitchen", "on")
     hass.states.async_set("lock.back", "locked")
@@ -64,7 +73,9 @@ async def suite(hass, freezer, hass_client_no_auth, tmp_path):
             "calendar": "calendar.suite",
             "entities": [LAMP, PLUG, AC, "lock.front", "media_player.tv", "vacuum.v", "cover.garage"],
             "logo": "/local/logo.svg",
-            "info": "{{ states('switch.plug') }}\n\nDoor | {{ states('lock.front') }}",
+            "icon": "/local/icon.txt",
+            "weather": "weather.home",
+            "info": "@shabbos\n{{ states('switch.plug') }}\n\nDoor | {{ states('lock.front') }}\n# Later\nA | b",
             "labels": "light.lamp: Bedside lamp",
             "check_in_time": "15:00:00",
             "check_out_time": "11:00:00",
@@ -135,7 +146,10 @@ async def test_link_follows_the_stay(hass, suite, freezer):
     assert data["info"] == [
         {"label": "", "value": "off"},
         {"label": "Door", "value": "locked"},
+        {"heading": "Later"},
+        {"label": "A", "value": "b"},
     ]
+    assert data["look"] == "shabbos"
     text = json.dumps(data)
     assert "light.lamp" not in text and "lock.front" not in text and "token" not in text
     assert (data["entities"][2]["min"], data["entities"][2]["max"]) == (62, 80)
@@ -290,3 +304,59 @@ async def test_setup_form(hass, suite):
     assert done["type"] == "create_entry"
     assert hass.data["guest_suite"].options["title"] == "New"
     assert hass.data["guest_suite"].options["labels"] == ""
+
+
+async def test_notes_and_messages(hass, suite, freezer):
+    stay = await book(hass, message="The heater is on", notes="paid")
+    assert "message" not in await state(suite, stay)
+    freezer.move_to("2027-01-10 21:00:00+00:00")
+    seen = await state(suite, stay)
+    assert seen["message"] == "The heater is on" and "paid" not in json.dumps(seen)
+    await act(hass, "update", stay_id=stay["id"], message="Dinner at 7")
+    await hass.services.async_call(
+        "guest_suite", "house_notes", {"text": "Password: new"}, blocking=True
+    )
+    seen = await state(suite, stay)
+    assert (seen["message"], seen["welcome"]) == ("Dinner at 7", "Password: new")
+    listed = await act(hass, "list")
+    assert listed["house_notes"] == "Password: new"
+    assert hass.data["guest_suite"].options["title"] == "The Suite"
+    assert len(await events(hass)) == 1
+
+
+async def test_home_screen(hass, suite):
+    stay = await book(hass)
+    page = await (await suite.get(path(stay))).text()
+    assert f'rel="manifest" href="{path(stay)}/manifest.json"' in page
+    assert 'apple-mobile-web-app-title" content="Suite"' in page
+    app = await (await suite.get(path(stay) + "/manifest.json")).json()
+    assert app["start_url"] == path(stay) and app["display"] == "standalone"
+    for icon in app["icons"]:
+        r = await suite.get(icon["src"])
+        picture = Image.open(BytesIO(await r.read()))
+        assert f"{picture.width}x{picture.height}" == icon["sizes"]
+        assert picture.getpixel((5, 5)) == (255, 0, 0)
+    assert (await suite.get("/guest-suite/nope/manifest.json")).status == 404
+    assert (await suite.get("/guest-suite/nope/icon.png")).status == 404
+
+
+async def test_weather(hass, suite, freezer):
+    calls = []
+
+    async def forecast(call):
+        calls.append(call)
+        day = {"condition": "sunny", "temperature": 50 - 9 * len(calls), "templow": 30}
+        return {"weather.home": {"forecast": [{**day, "datetime": "2027-01-10T17:00:00+00:00"}]}}
+
+    hass.services.async_register(
+        "weather", "get_forecasts", forecast, supports_response=SupportsResponse.ONLY
+    )
+    stay = await book(hass, check_in_time="00:00")
+    seen = (await state(suite, stay))["weather"]
+    assert seen["temperature"] == 41.6 and seen["days"][0]["high"] == 41
+    await state(suite, stay)
+    assert len(calls) == 1
+    freezer.tick(timedelta(hours=1))
+    assert (await state(suite, stay))["weather"]["days"][0]["high"] == 41
+    hass.states.async_set("weather.home", "unavailable")
+    assert (await state(suite, stay))["weather"] is None

@@ -7,19 +7,23 @@ Guests never get a Home Assistant login or token.
 
 from __future__ import annotations
 
+import base64
 from collections import deque
 import hashlib
 from html import escape
+from io import BytesIO
 import logging
 from http import HTTPStatus
 import json
 import math
+import re
 from pathlib import Path
 import secrets
 import time
 from typing import Any
 
 from aiohttp import web
+from PIL import Image
 
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.media_player import MediaPlayerEntityFeature as Media
@@ -28,11 +32,13 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError, TemplateError
 from homeassistant.helpers.template import Template
+from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from .const import (
     ALLOWED_DOMAINS,
     CONF_ENTITIES,
+    CONF_ICON,
     CONF_INFO,
     CONF_LABELS,
     CONF_LOGO,
@@ -40,6 +46,7 @@ from .const import (
     CONF_MIN_TEMP,
     CONF_STYLESHEET,
     CONF_TITLE,
+    CONF_WEATHER,
     CONF_WELCOME,
     CONTROL_DOMAINS,
     DOMAIN,
@@ -90,7 +97,7 @@ def allowed_entities(manager: StayManager) -> dict[str, str]:
 
 
 def parse_labels(text: str) -> dict[str, str]:
-    """Parse lines like `light.lamp: Bedside lamp`."""
+    """Parse lines like `light.lamp: Bedside lamp` or `light.lamp: Bedroom / Lamp`."""
     labels = {}
     for line in (text or "").splitlines():
         entity_id, sep, label = line.partition(":")
@@ -99,24 +106,117 @@ def parse_labels(text: str) -> dict[str, str]:
     return labels
 
 
-def render_info(manager: StayManager) -> list[dict[str, str]]:
-    """Render the owner's info template. `Label | value` makes a labelled line."""
+def render_info(manager: StayManager) -> dict[str, Any]:
+    """Render the owner's info template.
+
+    `Label | value` makes a labelled line, `# Heading` starts a list, and `@name` names
+    a look for the owner's style sheet.
+    """
+    out: dict[str, Any] = {"look": "", "lines": []}
     source = manager.options.get(CONF_INFO)
     if not source:
-        return []
+        return out
     try:
         text = Template(source, manager.hass).async_render(parse_result=False)
     except TemplateError as err:
         _LOGGER.warning("The info template for the guest page failed: %s", err)
-        return []
-    lines = []
-    for line in str(text).splitlines():
-        label, sep, value = line.partition("|")
-        if not sep:
-            label, value = "", line
-        if value.strip():
-            lines.append({"label": label.strip(), "value": value.strip()})
-    return lines
+        return out
+    for line in map(str.strip, str(text).splitlines()):
+        if re.fullmatch(r"@[a-z]+", line):
+            out["look"] = line[1:]
+        elif line.startswith("# "):
+            out["lines"].append({"heading": line[2:].strip()})
+        else:
+            label, sep, value = line.partition("|")
+            if not sep:
+                label, value = "", line
+            if value.strip():
+                out["lines"].append({"label": label.strip(), "value": value.strip()})
+    return out
+
+
+FORECAST_SECONDS = 1800
+
+
+async def read_weather(manager: StayManager, cache: dict[str, Any]) -> dict | None:
+    """Return the weather now and the days ahead. Forecasts are kept for half an hour."""
+    entity_id = manager.options.get(CONF_WEATHER)
+    state = manager.hass.states.get(entity_id) if entity_id else None
+    if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+        return None
+    if cache.get("for") != entity_id or cache["until"] < time.monotonic():
+        days = []
+        try:
+            reply = await manager.hass.services.async_call(
+                "weather",
+                "get_forecasts",
+                {"entity_id": entity_id, "type": "daily"},
+                blocking=True,
+                return_response=True,
+            )
+            for day in reply[entity_id]["forecast"][:5]:
+                when = dt_util.parse_datetime(day["datetime"])
+                days.append(
+                    {
+                        "date": dt_util.as_local(when).date().isoformat(),
+                        "state": day.get("condition"),
+                        "high": day.get("temperature"),
+                        "low": day.get("templow"),
+                    }
+                )
+        except (HomeAssistantError, vol.Invalid, KeyError, TypeError, AttributeError):
+            _LOGGER.debug("No daily forecast from %s", entity_id)
+        # Later in the day a forecast covers only what is left of it, so keep the extremes.
+        for old in cache.get("days", []):
+            for day in days:
+                if day["date"] == old["date"]:
+                    for key, pick in (("high", max), ("low", min)):
+                        both = [v for v in (day[key], old[key]) if v is not None]
+                        day[key] = pick(both) if both else None
+        cache.update(
+            {"for": entity_id, "days": days, "until": time.monotonic() + FORECAST_SECONDS}
+        )
+    today = dt_util.now().date().isoformat()
+    attrs = state.attributes
+    return {
+        "state": state.state,
+        **{
+            key: attrs.get(key)
+            for key in ("temperature", "humidity", "wind_speed", "wind_speed_unit", "uv_index")
+        },
+        "days": [d for d in cache["days"] if d["date"] >= today][:4],
+    }
+
+
+ICON_SIZES = (192, 512)
+
+
+def short_name(title: str) -> str:
+    """Return the title without "The", as phones cut off long names under an icon."""
+    return re.sub(r"^the\s+(?=\S)", "", title.strip(), flags=re.IGNORECASE)
+
+
+def sized_icon(config_path: Path, setting: str, size: int) -> bytes:
+    with Image.open(BytesIO(read_icon(config_path, setting))) as picture:
+        out = BytesIO()
+        picture.convert("RGB").resize((size, size), Image.Resampling.LANCZOS).save(out, "PNG")
+    return out.getvalue()
+
+
+def read_icon(config_path: Path, setting: str) -> bytes:
+    """Return the home screen icon: the owner's, or the plain one."""
+    if setting:
+        path = config_path / "www" / setting.removeprefix("/local/").partition("?")[0]
+        try:
+            data = path.read_bytes()
+            if path.suffix == ".txt":
+                data = base64.b64decode(data)
+            if data.startswith(b"\x89PNG"):
+                return data
+            _LOGGER.warning("%s is not a PNG picture", setting)
+        except (OSError, ValueError) as err:
+            _LOGGER.warning("Could not read the app icon %s: %s", setting, err)
+    return (Path(__file__).parent / "static" / "icon.png").read_bytes()
 
 
 def _temp_range(manager: StayManager, state: State) -> tuple[float, float]:
@@ -136,10 +236,12 @@ def _offered(state: State, commands: dict) -> list[str]:
 def describe_entity(manager: StayManager, entity_id: str, label: str | None) -> dict:
     state = manager.hass.states.get(entity_id)
     domain = entity_id.split(".")[0]
+    room, _, name = (label or "").rpartition(" / ")
     out: dict[str, Any] = {
         "key": entity_key(entity_id),
         "type": "switch" if domain in ("switch", "fan", "input_boolean") else domain,
-        "name": label or (state.name.strip() if state else "Device"),
+        "room": room,
+        "name": name or (state.name.strip() if state else "Device"),
         "available": state is not None
         and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN),
     }
@@ -247,6 +349,22 @@ class GuestPageView(_GuestView):
         super().__init__(hass)
         self._html = html
 
+    def _app_tags(self, manager: StayManager, stay: dict) -> str:
+        """Let phones add the page to the home screen, and name it when it is shared."""
+        path = f"/guest-suite/{stay['token']}"
+        title = manager.options[CONF_TITLE]
+        try:
+            picture = f'<meta property="og:image" content="{escape(manager.link(stay))}/icon.png">'
+        except HomeAssistantError:
+            picture = ""
+        return (
+            f'<link rel="manifest" href="{path}/manifest.json">'
+            f'<link rel="apple-touch-icon" href="{path}/icon.png">'
+            f'<meta name="apple-mobile-web-app-title" content="{escape(short_name(title))}">'
+            f'<meta property="og:title" content="{escape(title)}">'
+            + picture
+        )
+
     async def get(self, request: web.Request, token: str) -> web.Response:
         nonce = secrets.token_urlsafe(12)
         # Only real links get the family's look, so strangers learn no name here.
@@ -255,11 +373,15 @@ class GuestPageView(_GuestView):
         logo, sheet = options.get(CONF_LOGO), options.get(CONF_STYLESHEET)
         html = self._html.replace("__NONCE__", nonce)
         html = html.replace(
+            "<!--APP-->", self._app_tags(manager, stay) if stay else ""
+        ).replace(
             "<!--STYLESHEET-->",
             f'<link rel="stylesheet" href="{escape(sheet)}">' if sheet else "",
         ).replace(
             "<!--LOGO-->",
-            f'<img id="logo" src="{escape(logo)}" alt="">' if logo else "",
+            f'<img id="logo" src="{escape(logo)}" alt="{escape(options[CONF_TITLE])}">'
+            if logo
+            else '<h1 id="title"></h1>',
         )
         return web.Response(
             text=html,
@@ -270,11 +392,64 @@ class GuestPageView(_GuestView):
                     f"default-src 'none'; script-src 'nonce-{nonce}'; "
                     f"style-src 'nonce-{nonce}' 'self' https://fonts.googleapis.com; "
                     "font-src 'self' https://fonts.gstatic.com; "
-                    "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
+                    "connect-src 'self'; manifest-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
                     "frame-ancestors 'none'"
                 ),
             },
         )
+
+
+class GuestManifestView(_GuestView):
+    """Describe the page as an app that opens this guest's own link."""
+
+    url = "/guest-suite/{token}/manifest.json"
+    name = "guest_suite:manifest"
+
+    async def get(self, request: web.Request, token: str) -> web.Response:
+        manager, stay = self._find(token)
+        if stay is None:
+            return self._json({"error": "ended"}, HTTPStatus.NOT_FOUND)
+        path = f"/guest-suite/{stay['token']}"
+        title = manager.options[CONF_TITLE]
+        return self._json(
+            {
+                "id": path,
+                "name": title,
+                "short_name": short_name(title),
+                "start_url": path,
+                "scope": path,
+                "display": "standalone",
+                "icons": [
+                    {
+                        "src": f"{path}/icon.png?size={size}",
+                        "sizes": f"{size}x{size}",
+                        "type": "image/png",
+                        "purpose": purpose,
+                    }
+                    for size in ICON_SIZES
+                    for purpose in ("any", "maskable")
+                ],
+            }
+        )
+
+
+class GuestIconView(_GuestView):
+    """Serve the home screen icon."""
+
+    url = "/guest-suite/{token}/icon.png"
+    name = "guest_suite:icon"
+
+    async def get(self, request: web.Request, token: str) -> web.Response:
+        manager, stay = self._find(token)
+        if stay is None:
+            return self._json({"error": "ended"}, HTTPStatus.NOT_FOUND)
+        data = await self.hass.async_add_executor_job(
+            sized_icon,
+            Path(self.hass.config.config_dir),
+            manager.options.get(CONF_ICON) or "",
+            512 if request.query.get("size") == "512" else 192,
+        )
+        return web.Response(body=data, content_type="image/png", headers=HEADERS)
 
 
 class GuestStateView(_GuestView):
@@ -282,6 +457,10 @@ class GuestStateView(_GuestView):
 
     url = "/guest-suite/{token}/state"
     name = "guest_suite:state"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        super().__init__(hass)
+        self._forecast: dict[str, Any] = {}
 
     async def get(self, request: web.Request, token: str) -> web.Response:
         manager, stay = self._find(token)
@@ -292,7 +471,9 @@ class GuestStateView(_GuestView):
         if status == "ended":
             return self._json({"status": status, "title": title})
         start, end = manager.window(stay)
+        info = render_info(manager)
         data = {
+            "look": info["look"],
             "status": status,
             "title": title,
             "guest": stay["guest_name"],
@@ -303,11 +484,15 @@ class GuestStateView(_GuestView):
         if status == "active":
             labels = parse_labels(manager.options.get(CONF_LABELS, ""))
             data["welcome"] = manager.options.get(CONF_WELCOME, "")
-            data["info"] = render_info(manager)
+            data["message"] = stay.get("message", "")
+            data["info"] = info["lines"]
+            data["weather"] = await read_weather(manager, self._forecast)
             data["unit"] = self.hass.config.units.temperature_unit
             data["entities"] = [
                 describe_entity(manager, e, labels.get(e))
                 for e in allowed_entities(manager).values()
+                # One that is gone for now comes back by itself when it returns.
+                if self.hass.states.get(e)
             ]
         return self._json(data)
 
@@ -371,5 +556,7 @@ async def async_register_views(hass: HomeAssistant) -> None:
     page = Path(__file__).parent / "static" / "guest.html"
     html = await hass.async_add_executor_job(page.read_text, "utf-8")
     hass.http.register_view(GuestPageView(hass, html))
+    hass.http.register_view(GuestManifestView(hass))
+    hass.http.register_view(GuestIconView(hass))
     hass.http.register_view(GuestStateView(hass))
     hass.http.register_view(GuestControlView(hass))

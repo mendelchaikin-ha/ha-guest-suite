@@ -25,6 +25,10 @@ register:
       selector:
         text:
           multiline: true
+    message:
+      selector:
+        text:
+          multiline: true
     check_in_time:
       selector:
         time:
@@ -59,6 +63,10 @@ update:
       selector:
         text:
           multiline: true
+    message:
+      selector:
+        text:
+          multiline: true
     check_in_time:
       selector:
         time:
@@ -72,3 +80,10 @@ cancel:
       selector:
         text:
 list:
+house_notes:
+  fields:
+    text:
+      required: true
+      selector:
+        text:
+          multiline: true

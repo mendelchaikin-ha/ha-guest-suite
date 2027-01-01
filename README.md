@@ -34,6 +34,22 @@ the integration's settings. The page's colors are CSS variables: `--bg`, `--card
 The **Today's information** setting takes a template for the top of the page, such as the
 weather, the date or candle lighting times. Write `Label | value` for a labelled line.
 
+A plain line goes in the top corner, `# Heading` starts a list further down, and `@name` sets
+`data-look="name"` on the page so your style sheet can switch looks, for a holiday for example.
+Choose a **weather** entity to show the weather and the next few days.
+
+Group lights by room in **Names guests see**: `light.lamp: Bedroom / Bedside lamp`.
+
+## On a guest's home screen
+
+The page offers to add itself to the home screen on iPhone and Android, where it opens like an
+app. Set your own **App icon**: a square PNG in `www`, or a `.txt` file holding it as base64.
+
+## Notes
+
+The card has one note for every guest, such as the Wi-Fi password, and a message for each
+guest. A changed message shows on the guest's page within seconds while it is open.
+
 ## Actions
 
 | Action | What it does |
@@ -41,6 +57,7 @@ weather, the date or candle lighting times. Write `Label | value` for a labelled
 | `guest_suite.register` | Book a stay. Returns the stay with its `link`. |
 | `guest_suite.update` | Change a stay. The link stays the same. |
 | `guest_suite.cancel` | Stop the link at once and remove the booking. |
+| `guest_suite.house_notes` | Replace the note every guest sees. |
 | `guest_suite.list` | Current and coming stays with their links. |
 
 ## Good to know

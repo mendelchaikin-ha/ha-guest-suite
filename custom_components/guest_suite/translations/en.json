@@ -12,18 +12,22 @@
           "check_out_time": "Usual check-out time",
           "min_temp": "Lowest temperature guests can set",
           "max_temp": "Highest temperature guests can set",
-          "welcome": "Welcome note",
+          "welcome": "Notes for every guest",
           "logo": "Logo",
           "stylesheet": "Style sheet",
-          "info": "Today's information"
+          "info": "Today's information",
+          "weather": "Weather",
+          "icon": "App icon"
         },
         "data_description": {
           "entities": "Guests see and control only these. A lock you add here can be opened from the guest's link during the stay.",
-          "labels": "Optional, one per line, such as: light.lamp: Bedside lamp",
-          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password.",
+          "labels": "Optional, one per line, such as: light.lamp: Bedside lamp. Write Room / Name to group lights by room, such as: light.lamp: Bedroom / Bedside lamp",
+          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password. You can also edit this on the card.",
           "logo": "Optional. A picture in your www folder, such as /local/logo.svg",
           "stylesheet": "Optional. A CSS file in your www folder with your own fonts and colors, such as /local/guest.css",
-          "info": "Optional. A template shown at the top of the page, one line each. Write Label | value for a labelled line."
+          "info": "Optional. A template, one line each. A plain line goes at the top corner, Label | value makes a labelled line, and # Heading starts a list. @name lets your style sheet switch looks.",
+          "weather": "Optional. Shows the weather and the next few days.",
+          "icon": "Optional. The icon on a guest's home screen: a square PNG in your www folder, such as /local/icon.png, or a .txt file that holds the PNG as base64."
         }
       }
     },
@@ -44,18 +48,22 @@
           "check_out_time": "Usual check-out time",
           "min_temp": "Lowest temperature guests can set",
           "max_temp": "Highest temperature guests can set",
-          "welcome": "Welcome note",
+          "welcome": "Notes for every guest",
           "logo": "Logo",
           "stylesheet": "Style sheet",
-          "info": "Today's information"
+          "info": "Today's information",
+          "weather": "Weather",
+          "icon": "App icon"
         },
         "data_description": {
           "entities": "Guests see and control only these. A lock you add here can be opened from the guest's link during the stay.",
-          "labels": "Optional, one per line, such as: light.lamp: Bedside lamp",
-          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password.",
+          "labels": "Optional, one per line, such as: light.lamp: Bedside lamp. Write Room / Name to group lights by room, such as: light.lamp: Bedroom / Bedside lamp",
+          "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password. You can also edit this on the card.",
           "logo": "Optional. A picture in your www folder, such as /local/logo.svg",
           "stylesheet": "Optional. A CSS file in your www folder with your own fonts and colors, such as /local/guest.css",
-          "info": "Optional. A template shown at the top of the page, one line each. Write Label | value for a labelled line."
+          "info": "Optional. A template, one line each. A plain line goes at the top corner, Label | value makes a labelled line, and # Heading starts a list. @name lets your style sheet switch looks.",
+          "weather": "Optional. Shows the weather and the next few days.",
+          "icon": "Optional. The icon on a guest's home screen: a square PNG in your www folder, such as /local/icon.png, or a .txt file that holds the PNG as base64."
         }
       }
     },
@@ -99,6 +107,10 @@
         "check_out_time": {
           "name": "Check-out time",
           "description": "When the link stops. Blank means the usual time."
+        },
+        "message": {
+          "name": "Message for the guest",
+          "description": "Shown on this guest's page during the stay."
         }
       }
     },
@@ -141,6 +153,10 @@
         "check_out_time": {
           "name": "Check-out time",
           "description": "When the link stops. Blank means the usual time."
+        },
+        "message": {
+          "name": "Message for the guest",
+          "description": "Shown on this guest's page during the stay."
         }
       }
     },
@@ -157,6 +173,16 @@
     "list": {
       "name": "List stays",
       "description": "Returns current and coming stays with their links."
+    },
+    "house_notes": {
+      "name": "Set notes for every guest",
+      "description": "Replaces the note that all guests see, such as the Wi-Fi password.",
+      "fields": {
+        "text": {
+          "name": "Notes",
+          "description": "The whole note. Write Label: value on a line to make it easy to copy."
+        }
+      }
     }
   }
 }

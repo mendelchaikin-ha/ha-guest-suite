@@ -1,7 +1,7 @@
 """Constants for Guest Suite."""
 
 DOMAIN = "guest_suite"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 CONF_TITLE = "title"
 CONF_CALENDAR = "calendar"
@@ -15,6 +15,8 @@ CONF_WELCOME = "welcome"
 CONF_INFO = "info"
 CONF_LOGO = "logo"
 CONF_STYLESHEET = "stylesheet"
+CONF_ICON = "icon"
+CONF_WEATHER = "weather"
 
 # Alarms, covers (garage doors) and cameras are left out on purpose. A lock works only
 # if the owner picks it, and only while the stay is on.

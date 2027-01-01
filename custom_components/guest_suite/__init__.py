@@ -19,7 +19,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, VERSION
+from .const import CONF_WELCOME, DOMAIN, VERSION
 from .http import async_register_views
 from .stays import StayManager
 
@@ -30,6 +30,7 @@ DETAILS = {
     vol.Optional("num_guests"): vol.All(vol.Coerce(int), vol.Range(min=1, max=30)),
     vol.Optional("phone"): cv.string,
     vol.Optional("notes"): cv.string,
+    vol.Optional("message"): vol.All(cv.string, vol.Length(max=2000)),
     vol.Optional("check_in_time"): cv.time,
     vol.Optional("check_out_time"): cv.time,
 }
@@ -49,6 +50,9 @@ UPDATE = vol.Schema(
         vol.Optional("check_out"): cv.date,
         **DETAILS,
     }
+)
+HOUSE_NOTES = vol.Schema(
+    {vol.Required("text"): vol.All(cv.string, vol.Length(max=4000))}
 )
 CANCEL = vol.Schema({vol.Required("stay_id"): cv.string})
 
@@ -72,13 +76,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return await manager().async_cancel(call.data["stay_id"])
 
     async def list_stays(call: ServiceCall) -> ServiceResponse:
-        return {"stays": manager().list()}
+        return {
+            "stays": manager().list(),
+            "house_notes": manager().options.get(CONF_WELCOME, ""),
+        }
+
+    async def house_notes(call: ServiceCall) -> None:
+        manager().set_house_notes(call.data["text"])
 
     add = hass.services.async_register
     add(DOMAIN, "register", register, REGISTER, SupportsResponse.OPTIONAL)
     add(DOMAIN, "update", update, UPDATE, SupportsResponse.OPTIONAL)
     add(DOMAIN, "cancel", cancel, CANCEL, SupportsResponse.OPTIONAL)
     add(DOMAIN, "list", list_stays, vol.Schema({}), SupportsResponse.ONLY)
+
+    add(DOMAIN, "house_notes", house_notes, HOUSE_NOTES)
 
     await async_register_views(hass)
     card = "/guest_suite_static/guest-suite-card.js"
