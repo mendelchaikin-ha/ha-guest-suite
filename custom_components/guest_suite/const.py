@@ -1,7 +1,7 @@
 """Constants for Guest Suite."""
 
 DOMAIN = "guest_suite"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 CONF_TITLE = "title"
 CONF_CALENDAR = "calendar"

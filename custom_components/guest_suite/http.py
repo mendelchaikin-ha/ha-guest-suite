@@ -396,7 +396,7 @@ class GuestPageView(_GuestView):
         options = manager.options if stay else {}
         logo, sheet = options.get(CONF_LOGO), options.get(CONF_STYLESHEET)
         html = await self.hass.async_add_executor_job(self._read)
-        html = html.replace("__NONCE__", nonce)
+        html = html.replace("__NONCE__", nonce).replace("__EMBED__", "yes")
         html = html.replace(
             "<!--APP-->", self._app_tags(manager, stay) if stay else ""
         ).replace(
@@ -413,12 +413,14 @@ class GuestPageView(_GuestView):
             content_type="text/html",
             headers={
                 **HEADERS,
+                # A guest may show their page as a dashboard in their own Home Assistant, whose
+                # address is not known here. Only someone who has the secret link can frame it.
                 "Content-Security-Policy": (
                     f"default-src 'none'; script-src 'nonce-{nonce}'; "
                     f"style-src 'nonce-{nonce}' 'self' https://fonts.googleapis.com; "
                     "font-src 'self' https://fonts.gstatic.com; "
                     "connect-src 'self'; manifest-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
-                    "frame-ancestors 'none'"
+                    "frame-ancestors *"
                 ),
             },
         )

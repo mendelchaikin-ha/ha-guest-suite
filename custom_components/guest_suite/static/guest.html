@@ -106,10 +106,14 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .keys button{width:48px;height:48px;border-radius:18px;display:grid;place-items:center}
 .keys button.mid{background:var(--accent);color:var(--on)}
 #msg{position:fixed;z-index:2;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 18px}
-#app{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:16px 0 18px;border-radius:27px;background:var(--accent);color:var(--on);font-size:17px;font-weight:600}
+#greet{align-items:center;margin-top:26px}#greet #hello{margin-top:0}
+#app{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);color:var(--accent)}
 #app[hidden]{display:none}
-#now2{display:block;width:100%;min-height:54px;border-radius:27px;background:var(--accent);color:var(--on);font-size:17px;font-weight:600;text-align:center;text-decoration:none;line-height:54px}
-#now2[hidden]{display:none}
+.big{display:block;width:100%;min-height:54px;border-radius:27px;background:var(--accent);color:var(--on);font-size:17px;font-weight:600;text-align:center;text-decoration:none;line-height:54px}
+.big[hidden]{display:none}
+#hahow{border-top:1px solid var(--line);margin-top:20px;padding-top:10px}
+#hahow summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;font:400 21px/1.2 var(--display);cursor:pointer;list-style:none}#hahow summary::-webkit-details-marker{display:none}#hahow[open] summary svg{transform:rotate(180deg)}#hahow summary svg{width:24px;height:24px;color:var(--soft);flex:none}#howto:focus{outline:0}
+#phonehow[hidden]+#hahow{border:0;margin:0;padding:0}
 #app svg{width:24px;height:24px}
 footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:var(--soft);font-size:15px}
 footer b{display:block;color:var(--ink);font:400 22px/1.35 var(--display);text-wrap:balance}
@@ -129,9 +133,8 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
 <body>
 <main>
   <div class="pair"><!--LOGO--><div id="corner"></div></div>
-  <p id="hello">One moment…</p>
+  <div class="pair" id="greet"><p id="hello">One moment…</p><button id="app" aria-label="Install as an app" title="Install as an app" hidden></button></div>
   <p id="sub" class="soft"></p>
-  <button id="app" hidden>Install as an app</button>
   <div id="now" hidden>
     <div class="pair"><div id="clock"></div><div id="wx"></div></div>
     <p id="date"></p>
@@ -145,11 +148,19 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
   <footer id="end" hidden>Your link works until<b id="until"></b></footer>
 </main>
 <dialog id="how" aria-labelledby="howto">
-  <h2 id="howto">Install it on your phone</h2>
+  <div id="phonehow">
+  <h2 id="howto" tabindex="-1" autofocus>Install it on your phone</h2>
   <p class="soft">It opens like an app. Nothing to download and no password.</p>
-  <a id="now2" role="button" href="#" hidden>Install</a>
+  <a id="now2" class="big" role="button" href="#" hidden>Install</a>
   <ol id="steps"></ol>
   <p id="browser" class="soft"></p>
+  </div>
+  <details id="hahow" hidden>
+    <summary>Have Home Assistant at home?</summary>
+    <p class="soft">Put this page in it as a dashboard. It works there until your stay ends.</p>
+    <ol id="hasteps"></ol>
+    <a id="hago" class="big" target="_blank" rel="noopener noreferrer" href="https://my.home-assistant.io/redirect/lovelace_dashboards/">Copy link and open my Home Assistant</a>
+  </details>
   <button id="done" class="go">Got it</button>
   <button id="copylink" class="plain">Copy the link</button>
 </dialog>
@@ -432,16 +443,23 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
   let prompter = null;
   addEventListener("beforeinstallprompt", (ev) => { ev.preventDefault(); prompter = ev; if (data) offer(); if ($("how").open) how(); });
   addEventListener("appinstalled", () => { prompter = null; $("how").close(); $("app").hidden = true; say("Installed. Open it from your home screen any time."); });
+  const canInstall = () => ios || android || navigator.maxTouchPoints > 0 || !!prompter;
+  // Only once the server lets other Home Assistants show this page.
+  const EMBED = "__EMBED__" === "yes", framed = self !== top;
   function offer() {
-    $("app").hidden = data.status === "ended" || standalone() || !(ios || android || navigator.maxTouchPoints || prompter);
+    $("app").hidden = data.status === "ended" || standalone() || framed || !(canInstall() || EMBED);
   }
   // Chrome offers its own install window only after a guest has been on the page for a while,
   // so the steps show first and turn into one button as soon as it does.
   const inApp = android && /; wv\)|FBAN|FBAV|Instagram/.test(ua);
   const install = () => { const p = prompter; prompter = null; $("how").close(); p.prompt(); };
   $("now2").addEventListener("click", (ev) => { if (prompter) { ev.preventDefault(); install(); } });
-  $("app").addEventListener("click", () => (prompter ? install() : how()));
+  $("app").addEventListener("click", () => how());
   function how() {
+    $("phonehow").hidden = !canInstall();
+    $("hahow").hidden = !EMBED;
+    if ($("phonehow").hidden) $("hahow").open = true;
+    $("hasteps").replaceChildren(...[["plus", "Tap Add dashboard, then Webpage."], ["check", "Paste the link and give it a name."]].map(([i, t]) => el("li", {}, icon(i), t)));
     $("now2").hidden = !prompter && !inApp;
     $("steps").hidden = $("browser").hidden = !$("now2").hidden;
     $("now2").textContent = prompter ? "Install" : "Open in Chrome to install";
@@ -455,10 +473,12 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
       ["phone", "Scroll that menu down and tap Add to Home screen or Install app."],
       ["check", "Tap Install, then Install again."],
     ];
-    $("browser").textContent = ios ? "Don't see it? Copy the link and open it in Safari." : "Don't see it? Tap Open in Chrome in the same menu first, or copy the link and open it in Chrome.";
+    $("browser").textContent = ios ? "Don't see it? Copy the link and open it in Safari." : "Don't see it? Tap Open in Chrome in the same menu first, or copy the link and open it in Chrome. If Chrome's menu has no such line, your phone's home screen app doesn't allow adding websites. Bookmark this page instead.";
     $("steps").replaceChildren(...steps.map(([i, t]) => el("li", {}, icon(i), t)));
     if (!$("how").open) $("how").showModal();
   }
+  $("hahow").firstElementChild.append(icon("down"));
+  $("hago").addEventListener("click", () => copy(location.href));
   $("copylink").addEventListener("click", () => { copy(location.href); $("how").close(); });
   $("done").addEventListener("click", () => $("how").close());
   $("how").addEventListener("click", (ev) => { if (ev.target === $("how")) $("how").close(); });
