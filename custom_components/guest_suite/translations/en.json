@@ -20,7 +20,7 @@
           "icon": "App icon"
         },
         "data_description": {
-          "entities": "Guests see and control only these. A lock you add here can be opened from the guest's link during the stay.",
+          "entities": "Guests see and control only these. A lock you add here is offered as a choice on each reservation.",
           "labels": "Optional, one per line, such as: light.lamp: Bedside lamp. Write Room / Name to group lights by room, such as: light.lamp: Bedroom / Bedside lamp",
           "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password. You can also edit this on the card.",
           "logo": "Optional. A picture in your www folder, such as /local/logo.svg",
@@ -56,7 +56,7 @@
           "icon": "App icon"
         },
         "data_description": {
-          "entities": "Guests see and control only these. A lock you add here can be opened from the guest's link during the stay.",
+          "entities": "Guests see and control only these. A lock you add here is offered as a choice on each reservation.",
           "labels": "Optional, one per line, such as: light.lamp: Bedside lamp. Write Room / Name to group lights by room, such as: light.lamp: Bedroom / Bedside lamp",
           "welcome": "Optional. Shown during the stay, for things like the Wi-Fi password. You can also edit this on the card.",
           "logo": "Optional. A picture in your www folder, such as /local/logo.svg",
@@ -111,6 +111,10 @@
         "message": {
           "name": "Message for the guest",
           "description": "Shown on this guest's page during the stay."
+        },
+        "lock_access": {
+          "name": "Can use the locks",
+          "description": "Lets this guest lock and unlock the doors you chose, during the stay. Off unless you turn it on."
         }
       }
     },
@@ -157,6 +161,10 @@
         "message": {
           "name": "Message for the guest",
           "description": "Shown on this guest's page during the stay."
+        },
+        "lock_access": {
+          "name": "Can use the locks",
+          "description": "Lets this guest lock and unlock the doors you chose, during the stay. Off unless you turn it on."
         }
       }
     },

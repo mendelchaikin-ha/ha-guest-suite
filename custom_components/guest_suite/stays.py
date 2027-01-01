@@ -80,6 +80,11 @@ class StayManager:
             return "upcoming"
         return "active" if now < end else "ended"
 
+    @staticmethod
+    def may_unlock(stay: dict[str, Any]) -> bool:
+        """Say if this stay includes the locks. Stays made before the choice existed do."""
+        return stay.get("lock_access", True)
+
     def by_token(self, token: str) -> dict[str, Any] | None:
         for stay in self.stays.values():
             if secrets.compare_digest(stay["token"].encode(), token.encode()):
@@ -100,6 +105,7 @@ class StayManager:
         start, end = self.window(stay)
         return {
             "message": "",
+            "lock_access": self.may_unlock(stay),
             **{k: v for k, v in stay.items() if k != "token"},
             "status": self.status(stay),
             "link": self.link(stay),
@@ -183,7 +189,7 @@ class StayManager:
     def _build(self, data: dict[str, Any], stay: dict[str, Any]) -> dict[str, Any]:
         """Merge new values into a stay and check the dates make sense."""
         new = {**stay}
-        for key in ("guest_name", "num_guests", "phone", "notes", "message"):
+        for key in ("guest_name", "num_guests", "phone", "notes", "message", "lock_access"):
             if key in data:
                 new[key] = data[key]
         for key in ("check_in", "check_out"):
@@ -209,6 +215,7 @@ class StayManager:
                 "phone": "",
                 "notes": "",
                 "message": "",
+                "lock_access": False,
                 "check_in_time": self.options[CONF_CHECK_IN_TIME][:5],
                 "check_out_time": self.options[CONF_CHECK_OUT_TIME][:5],
             },
@@ -228,7 +235,7 @@ class StayManager:
     async def async_update(self, stay_id: str, data: dict[str, Any]) -> dict[str, Any]:
         old = self._get(stay_id)
         new = self._build(data, old)
-        if set(data) == {"message"}:  # nothing on the calendar changes
+        if set(data) <= {"message", "lock_access"}:  # nothing on the calendar changes
             self.stays[stay_id] = new
             await self._save()
             return self.describe(new)

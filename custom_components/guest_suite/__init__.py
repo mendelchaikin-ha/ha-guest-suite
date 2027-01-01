@@ -20,7 +20,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import CONF_WELCOME, DOMAIN, VERSION
-from .http import async_register_views
+from .http import async_register_views, lock_names
 from .stays import StayManager
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -31,6 +31,7 @@ DETAILS = {
     vol.Optional("phone"): cv.string,
     vol.Optional("notes"): cv.string,
     vol.Optional("message"): vol.All(cv.string, vol.Length(max=2000)),
+    vol.Optional("lock_access"): cv.boolean,
     vol.Optional("check_in_time"): cv.time,
     vol.Optional("check_out_time"): cv.time,
 }
@@ -79,6 +80,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return {
             "stays": manager().list(),
             "house_notes": manager().options.get(CONF_WELCOME, ""),
+            "locks": lock_names(manager()),
         }
 
     async def house_notes(call: ServiceCall) -> None:

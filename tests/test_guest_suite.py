@@ -13,6 +13,7 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
+from custom_components.guest_suite.http import entity_key
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.setup import async_setup_component
@@ -96,6 +97,7 @@ async def act(hass, service, **data):
 
 
 async def book(hass, a="2027-01-10", b="2027-01-12", **kw):
+    kw = {"lock_access": True, **kw}
     return await act(
         hass, "register", guest_name="Sam", check_in=a, check_out=b, **kw
     )
@@ -360,3 +362,22 @@ async def test_weather(hass, suite, freezer):
     assert (await state(suite, stay))["weather"]["days"][0]["high"] == 41
     hass.states.async_set("weather.home", "unavailable")
     assert (await state(suite, stay))["weather"] is None
+
+
+async def test_lock_is_a_choice(hass, suite, freezer):
+    unlock = async_mock_service(hass, "lock", "unlock")
+    stay = await act(
+        hass, "register", guest_name="Sam", check_in="2027-01-10", check_out="2027-01-12"
+    )
+    assert stay["lock_access"] is False
+    assert (await act(hass, "list"))["locks"] == ["front"]
+    freezer.move_to("2027-01-10 21:00:00+00:00")
+    assert "lock" not in [e["type"] for e in (await state(suite, stay))["entities"]]
+    order = {"key": entity_key("lock.front"), "command": "unlock"}
+    assert (await suite.post(path(stay) + "/control", json=order)).status == 400
+    await act(hass, "update", stay_id=stay["id"], lock_access=True)
+    assert "lock" in [e["type"] for e in (await state(suite, stay))["entities"]]
+    assert (await suite.post(path(stay) + "/control", json=order)).status == 200
+    await act(hass, "update", stay_id=stay["id"], lock_access=False)
+    assert (await suite.post(path(stay) + "/control", json=order)).status == 400
+    assert len(unlock) == 1

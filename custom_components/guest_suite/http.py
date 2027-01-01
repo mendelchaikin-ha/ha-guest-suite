@@ -88,11 +88,13 @@ def entity_key(entity_id: str) -> str:
     return hashlib.sha256(entity_id.encode()).hexdigest()[:12]
 
 
-def allowed_entities(manager: StayManager) -> dict[str, str]:
+def allowed_entities(manager: StayManager, stay: dict) -> dict[str, str]:
+    """Return what this guest may see and use."""
+    locks = manager.may_unlock(stay)
     return {
         entity_key(e): e
         for e in manager.options.get(CONF_ENTITIES, [])
-        if e.split(".")[0] in ALLOWED_DOMAINS
+        if e.split(".")[0] in ALLOWED_DOMAINS and (locks or not e.startswith("lock."))
     }
 
 
@@ -104,6 +106,17 @@ def parse_labels(text: str) -> dict[str, str]:
         if sep and label.strip():
             labels[entity_id.strip()] = label.strip()
     return labels
+
+
+def lock_names(manager: StayManager) -> list[str]:
+    """Return the names of the locks a stay can include."""
+    labels = parse_labels(manager.options.get(CONF_LABELS, ""))
+    states = manager.hass.states
+    return [
+        labels.get(e) or (states.get(e).name if states.get(e) else "Door")
+        for e in manager.options.get(CONF_ENTITIES, [])
+        if e.startswith("lock.")
+    ]
 
 
 def render_info(manager: StayManager) -> dict[str, Any]:
@@ -339,15 +352,26 @@ class _GuestView(HomeAssistantView):
         return self.json(data, status_code=status, headers=HEADERS)
 
 
+PAGE = Path(__file__).parent / "static" / "guest.html"
+
+
 class GuestPageView(_GuestView):
     """Serve the page. It holds no data: the page asks for that itself."""
 
     url = "/guest-suite/{token}"
     name = "guest_suite:page"
 
-    def __init__(self, hass: HomeAssistant, html: str) -> None:
+    def __init__(self, hass: HomeAssistant) -> None:
         super().__init__(hass)
-        self._html = html
+        self._html = ""
+        self._read_at = 0
+
+    def _read(self) -> str:
+        """Read the page again when an update changed it, so that needs no restart."""
+        changed = PAGE.stat().st_mtime_ns
+        if changed != self._read_at:
+            self._html, self._read_at = PAGE.read_text("utf-8"), changed
+        return self._html
 
     def _app_tags(self, manager: StayManager, stay: dict) -> str:
         """Let phones add the page to the home screen, and name it when it is shared."""
@@ -371,7 +395,8 @@ class GuestPageView(_GuestView):
         manager, stay = self._find(token)
         options = manager.options if stay else {}
         logo, sheet = options.get(CONF_LOGO), options.get(CONF_STYLESHEET)
-        html = self._html.replace("__NONCE__", nonce)
+        html = await self.hass.async_add_executor_job(self._read)
+        html = html.replace("__NONCE__", nonce)
         html = html.replace(
             "<!--APP-->", self._app_tags(manager, stay) if stay else ""
         ).replace(
@@ -490,7 +515,7 @@ class GuestStateView(_GuestView):
             data["unit"] = self.hass.config.units.temperature_unit
             data["entities"] = [
                 describe_entity(manager, e, labels.get(e))
-                for e in allowed_entities(manager).values()
+                for e in allowed_entities(manager, stay).values()
                 # One that is gone for now comes back by itself when it returns.
                 if self.hass.states.get(e)
             ]
@@ -527,7 +552,7 @@ class GuestControlView(_GuestView):
             return self._json({"error": "bad_request"}, HTTPStatus.BAD_REQUEST)
         try:
             body = json.loads(await request.text())
-            entity_id = allowed_entities(manager)[body["key"]]
+            entity_id = allowed_entities(manager, stay)[body["key"]]
             domain, service, data = build_call(
                 manager, entity_id, body.get("command"), body.get("value")
             )
@@ -553,9 +578,7 @@ class GuestControlView(_GuestView):
 
 
 async def async_register_views(hass: HomeAssistant) -> None:
-    page = Path(__file__).parent / "static" / "guest.html"
-    html = await hass.async_add_executor_job(page.read_text, "utf-8")
-    hass.http.register_view(GuestPageView(hass, html))
+    hass.http.register_view(GuestPageView(hass))
     hass.http.register_view(GuestManifestView(hass))
     hass.http.register_view(GuestIconView(hass))
     hass.http.register_view(GuestStateView(hass))

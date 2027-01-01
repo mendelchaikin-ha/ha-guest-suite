@@ -9,8 +9,8 @@ suite's lights and climate for exactly as long as they stay.
   Before check-in it says when it opens, and after check-out it stops working.
 - **Guests reach only the devices you choose.** They never get a Home Assistant login.
   Every tap is checked by the server against the stay's dates and your list of devices.
-  Garage doors, alarms and cameras can't be added. A lock can, if you choose it: opening it
-  takes two taps and is written in the logbook.
+  Garage doors, alarms and cameras can't be added. A lock can, and then each reservation has
+  a checkbox for it, off by default. Opening it takes two taps and is written in the logbook.
 
 ## Install
 

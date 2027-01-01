@@ -13,6 +13,8 @@ button{min-height:44px;padding:8px 16px;font:inherit;font-size:15px;font-weight:
 button.main{background:var(--primary-color);border-color:var(--primary-color);color:var(--text-primary-color,#fff)}
 button.bad{color:var(--error-color)}
 button:disabled{opacity:.5;cursor:default}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;color:var(--primary-text-color)}
+.check input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--primary-color)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .stay{border:1px solid var(--divider-color);border-radius:14px;padding:12px 14px;margin-bottom:10px;overflow-wrap:anywhere}
 .stay b{font-size:16px}
@@ -83,6 +85,7 @@ class GuestSuiteCard extends HTMLElement {
       field("Leaving", "check_out", { type: "date", required: true, value: s?.check_out || this._day(1) }),
       field("How many guests", "num_guests", { type: "number", min: 1, max: 30, inputmode: "numeric", value: s?.num_guests || 1 }),
       field("Phone (optional)", "phone", { type: "tel", autocomplete: "off", value: s?.phone }),
+      (this._door = e("label", { class: "wide check", hidden: !this._locks?.length }, this._tick = e("input", { type: "checkbox", name: "lock_access", checked: !!s?.lock_access }), e("span", {}, this._lockText()))),
       e("label", { class: "wide" }, "Message for this guest (optional)", message),
       e("details", { open: !!s }, e("summary", {}, "Times and private notes"), e("div", {},
         field("Link starts at", "check_in_time", { type: "time", value: s?.check_in_time }),
@@ -101,6 +104,8 @@ class GuestSuiteCard extends HTMLElement {
     this._card.replaceChildren(
       e("h2", {}, s ? `Change ${s.guest_name}'s stay` : this._config.title || "Register a guest"), this._form, this._note, this._list, this._house);
   }
+
+  _lockText() { return `Can unlock: ${(this._locks || []).join(", ")}`; }
 
   // One note for everybody, such as the Wi-Fi password.
   _houseNotes() {
@@ -129,6 +134,7 @@ class GuestSuiteCard extends HTMLElement {
       if (k.endsWith("_time") && !v) continue;
       data[k] = k === "num_guests" ? Number(v) || 1 : v.trim();
     }
+    data.lock_access = this._tick.checked;
     this._save.disabled = true;
     const editing = this._edit;
     try {
@@ -145,7 +151,10 @@ class GuestSuiteCard extends HTMLElement {
   async _load() {
     if (!this._hass || !this._list) return;
     try {
-      const { stays, house_notes } = await this._call("list");
+      const { stays, house_notes, locks } = await this._call("list");
+      this._locks = locks || [];
+      this._door.hidden = !this._locks.length;
+      this._door.lastElementChild.textContent = this._lockText();
       // Don't overwrite what is being typed.
       if (this._saved === undefined || this._text.value === this._saved) this._saved = this._text.value = house_notes;
       const text = JSON.stringify(stays);
@@ -186,6 +195,7 @@ class GuestSuiteCard extends HTMLElement {
     return e("div", { class: "stay" },
       e("b", {}, s.guest_name), e("div", { class: "soft" }, `${s.status === "active" ? "Here now" : "Coming"} · ${s.num_guests} guest${s.num_guests === 1 ? "" : "s"}${s.phone ? " · " + s.phone : ""}`),
       e("div", { class: "soft" }, `Link works ${fmt(s.starts)} to ${fmt(s.expires)}`),
+      this._locks?.length && e("div", { class: "soft" }, s.lock_access ? this._lockText() : `Can't unlock: ${this._locks.join(", ")}`),
       s.message && e("div", { class: "soft" }, `Message: ${s.message}`),
       s.notes && e("div", { class: "soft" }, `Private: ${s.notes}`), link,
       e("div", { class: "acts" }, copy, share, e("button", { onclick: () => { this._edit = s; this._build(); this._card.scrollIntoView({ block: "start" }); } }, "Change or message"), cancel));

@@ -29,6 +29,9 @@ register:
       selector:
         text:
           multiline: true
+    lock_access:
+      selector:
+        boolean:
     check_in_time:
       selector:
         time:
@@ -67,6 +70,9 @@ update:
       selector:
         text:
           multiline: true
+    lock_access:
+      selector:
+        boolean:
     check_in_time:
       selector:
         time:
