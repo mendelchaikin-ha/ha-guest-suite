@@ -444,6 +444,8 @@ class GuestManifestView(_GuestView):
                 "start_url": path,
                 "scope": path,
                 "display": "standalone",
+                "background_color": "#141011",
+                "theme_color": "#141011",
                 "icons": [
                     {
                         "src": f"{path}/icon.png?size={size}",
