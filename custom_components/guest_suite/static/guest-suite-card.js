@@ -169,7 +169,7 @@ class GuestSuiteCard extends HTMLElement {
 
   _stay(s) {
     const e = this._el.bind(this);
-    const fmt = (iso) => new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: this._hass.config.time_zone }).format(new Date(iso));
+    const fmt = (iso, allDay) => new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", ...(allDay ? {} : { hour: "numeric", minute: "2-digit" }), timeZone: this._hass.config.time_zone }).format(new Date(iso));
     const copy = e("button", { class: "main", onclick: async () => {
       try { await navigator.clipboard.writeText(s.link); copy.textContent = "Copied"; }
       catch { link.hidden = false; link.select(); copy.textContent = "Copy it from the box"; }
@@ -194,7 +194,7 @@ class GuestSuiteCard extends HTMLElement {
     } }, "Cancel stay");
     return e("div", { class: "stay" },
       e("b", {}, s.guest_name), e("div", { class: "soft" }, `${s.status === "active" ? "Here now" : "Coming"} · ${s.num_guests} guest${s.num_guests === 1 ? "" : "s"}${s.phone ? " · " + s.phone : ""}`),
-      e("div", { class: "soft" }, `Link works ${fmt(s.starts)} to ${fmt(s.expires)}`),
+      e("div", { class: "soft" }, `Link works ${fmt(s.starts, s.check_in_time === "00:00")} to ${fmt(s.expires, s.check_out_time === "23:59")}`),
       this._locks?.length && e("div", { class: "soft" }, s.lock_access ? this._lockText() : `Can't unlock: ${this._locks.join(", ")}`),
       s.message && e("div", { class: "soft" }, `Message: ${s.message}`),
       s.notes && e("div", { class: "soft" }, `Private: ${s.notes}`), link,

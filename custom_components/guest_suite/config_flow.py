@@ -58,10 +58,10 @@ def _schema(hass: HomeAssistant) -> vol.Schema:
             ),
             vol.Optional(CONF_LABELS): multiline,
             vol.Required(
-                CONF_CHECK_IN_TIME, default="15:00:00"
+                CONF_CHECK_IN_TIME, default="00:00:00"
             ): selector.TimeSelector(),
             vol.Required(
-                CONF_CHECK_OUT_TIME, default="11:00:00"
+                CONF_CHECK_OUT_TIME, default="23:59:00"
             ): selector.TimeSelector(),
             vol.Required(CONF_MIN_TEMP, default=low): temp,
             vol.Required(CONF_MAX_TEMP, default=high): temp,

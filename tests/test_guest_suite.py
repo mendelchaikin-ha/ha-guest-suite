@@ -1,7 +1,7 @@
 """End to end: real HTTP, a real local calendar, practice devices."""
 
 from base64 import b64encode
-from datetime import timedelta
+from datetime import date, timedelta
 from io import BytesIO
 import json
 
@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.guest_suite.http import entity_key
+from custom_components.guest_suite.jewish import rest_days
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.setup import async_setup_component
@@ -381,3 +382,40 @@ async def test_lock_is_a_choice(hass, suite, freezer):
     await act(hass, "update", stay_id=stay["id"], lock_access=False)
     assert (await suite.post(path(stay) + "/control", json=order)).status == 400
     assert len(unlock) == 1
+
+
+async def test_before_the_stay(hass, suite, freezer):
+    async def forecast(call):
+        days = [{"datetime": f"2027-01-{d}T17:00:00+00:00", "temperature": d, "templow": 1} for d in range(10, 16)]
+        return {"weather.home": {"forecast": days}}
+
+    hass.services.async_register(
+        "weather", "get_forecasts", forecast, supports_response=SupportsResponse.ONLY
+    )
+    stay = await book(hass, "2027-01-13", "2027-01-18")
+    data = await state(suite, stay)
+    assert data["rest"] == []  # nothing without the Jewish Calendar integration
+    await hass.config.async_update(latitude=40.67, longitude=-73.94)
+    jewish = MockConfigEntry(domain="jewish_calendar", data={"diaspora": True, "language": "en"})
+    jewish.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(jewish.entry_id)
+    data = await state(suite, stay)
+    assert data["status"] == "upcoming"
+    assert [d["date"] for d in data["weather"]["days"]] == ["2027-01-13", "2027-01-14", "2027-01-15"]
+    assert data["info"] == [{"label": "", "value": "off"}]
+    assert not {"entities", "welcome", "message"} & set(data)
+    [shabbos] = data["rest"]
+    assert shabbos["kind"] == shabbos["last"] == "Shabbos"
+    assert shabbos["name"].startswith("פרשת ")
+    assert shabbos["candles"] == ["2027-01-15T16:35:00-05:00"]
+    assert shabbos["ends"] == "2027-01-16T17:39:00-05:00"
+
+    def rest(a, b):
+        return rest_days(hass, date.fromisoformat(a), date.fromisoformat(b))
+
+    assert rest("2027-01-10", "2027-01-15") == []  # gone before Shabbos
+    assert rest("2027-01-01", "2027-01-02")[0]["ends"] == "2027-01-02T17:25:00-05:00"
+    [pesach] = rest("2027-04-22", "2027-04-25")
+    assert (pesach["kind"], pesach["last"]) == ("Yom Tov", "Shabbos")
+    assert len(pesach["candles"]) == 3
+    assert pesach["ends"].startswith("2027-04-24T20:")

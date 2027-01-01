@@ -52,6 +52,7 @@ from .const import (
     DOMAIN,
     MAX_COMMANDS_PER_MINUTE,
 )
+from .jewish import rest_days
 from .stays import StayManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -151,8 +152,13 @@ def render_info(manager: StayManager) -> dict[str, Any]:
 FORECAST_SECONDS = 1800
 
 
-async def read_weather(manager: StayManager, cache: dict[str, Any]) -> dict | None:
-    """Return the weather now and the days ahead. Forecasts are kept for half an hour."""
+async def read_weather(
+    manager: StayManager, cache: dict[str, Any], stay: tuple[str, str] | None = None
+) -> dict | None:
+    """Return the weather now and the days ahead. Forecasts are kept for half an hour.
+
+    With the first and last day of a stay, the days ahead are the days of that stay.
+    """
     entity_id = manager.options.get(CONF_WEATHER)
     state = manager.hass.states.get(entity_id) if entity_id else None
     if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
@@ -167,7 +173,7 @@ async def read_weather(manager: StayManager, cache: dict[str, Any]) -> dict | No
                 blocking=True,
                 return_response=True,
             )
-            for day in reply[entity_id]["forecast"][:5]:
+            for day in reply[entity_id]["forecast"][:16]:
                 when = dt_util.parse_datetime(day["datetime"])
                 days.append(
                     {
@@ -197,7 +203,9 @@ async def read_weather(manager: StayManager, cache: dict[str, Any]) -> dict | No
             key: attrs.get(key)
             for key in ("temperature", "humidity", "wind_speed", "wind_speed_unit", "uv_index")
         },
-        "days": [d for d in cache["days"] if d["date"] >= today][:4],
+        "days": [d for d in cache["days"] if stay[0] <= d["date"] <= stay[1]]
+        if stay
+        else [d for d in cache["days"] if d["date"] >= today][:4],
     }
 
 
@@ -510,6 +518,14 @@ class GuestStateView(_GuestView):
             "expires": end.isoformat(),
             "time_zone": self.hass.config.time_zone,
         }
+        if status == "upcoming":
+            # Dates, Shabbos and the forecast only: nothing about the home itself yet.
+            lines = info["lines"]
+            data["info"] = [line for line in lines if line.get("label") == ""]
+            data["rest"] = rest_days(self.hass, start.date(), end.date())
+            dates = (stay["check_in"], stay["check_out"])
+            data["weather"] = await read_weather(manager, self._forecast, dates)
+            data["unit"] = self.hass.config.units.temperature_unit
         if status == "active":
             labels = parse_labels(manager.options.get(CONF_LABELS, ""))
             data["welcome"] = manager.options.get(CONF_WELCOME, "")

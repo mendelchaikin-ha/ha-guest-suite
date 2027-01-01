@@ -6,7 +6,8 @@ suite's lights and climate for exactly as long as they stay.
 - **Registering** takes a name and two dates. The stay goes on your bookings calendar,
   and overlapping bookings are refused.
 - **The guest's link** opens a phone-friendly page. There is no app, account or password.
-  Before check-in it says when it opens, and after check-out it stops working.
+  Before the stay it shows the dates, the forecast for those days and, with the Jewish
+  Calendar integration, Shabbos and Yom Tov times. After the stay it stops working.
 - **Guests reach only the devices you choose.** They never get a Home Assistant login.
   Every tap is checked by the server against the stay's dates and your list of devices.
   Garage doors, alarms and cameras can't be added. A lock can, and then each reservation has

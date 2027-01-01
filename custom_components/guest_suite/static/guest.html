@@ -37,6 +37,17 @@ h1{font:400 30px/1.1 var(--display);text-wrap:balance}
 #date{font:400 24px/1.25 var(--display);margin-top:12px}
 #facts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:14px;color:var(--soft)}
 .rule{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.count{margin-top:6px}
+.two,.lights{display:flex;justify-content:space-between;gap:16px}
+.two>div+div,.lights>div+div{text-align:right}
+.two span,.lights span{display:block;font-size:14px;color:var(--soft)}
+.two b{display:block;font:400 28px/1.2 var(--display)}
+.lights b{white-space:nowrap;font:400 42px/1.1 var(--display);font-variant-numeric:lining-nums}
+.lights b i{font:400 22px var(--script);color:var(--accent);margin-left:6px}
+.rest .line>span:first-child,.sky .line>span:first-child{text-align:left}
+.line b:only-child{max-width:none}
+#sub{margin-bottom:10px}
+.line strong{font-weight:600;flex:none}
 #days{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;font-size:14px}
 #days b{display:block;font:400 19px/1.3 var(--display)}
 #times{display:flex;justify-content:space-between;gap:16px}
@@ -199,6 +210,11 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
   };
   const show = (d, opts) => new Intl.DateTimeFormat("en-US", { timeZone: data.time_zone, ...opts }).format(d);
   const when = (iso) => show(new Date(iso), { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const day = (iso) => show(new Date(iso), { weekday: "long", month: "long", day: "numeric" });
+  const hm = (iso) => show(new Date(iso), { hour: "numeric", minute: "2-digit" });
+  // A stay runs for whole days unless the host picked a time.
+  const fromStart = (iso) => (hm(iso).startsWith("12:00") && /AM/i.test(hm(iso)) ? day(iso) : when(iso));
+  const toEnd = (iso) => (/^11:59.PM/i.test(hm(iso)) ? day(iso) : when(iso));
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); say("Copied"); }
     catch { say("Couldn't copy. Press and hold the text instead."); }
@@ -356,7 +372,7 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
   };
 
   function tick() {
-    if (!data || data.status !== "active") return;
+    if (!data || data.status === "ended") return;
     const now = new Date(), [t, ap] = show(now, { hour: "numeric", minute: "2-digit" }).split(/\s/);
     const text = t + (ap || "");
     if ($("clock").dataset.t === text) return;
@@ -381,6 +397,31 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
       el("div", {}, span(d)), el("div", { class: "soft" }, SKY[d.state] || words(d.state || "")))));
   }
 
+  // Before the stay: when it is, Shabbos or Yom Tov during it, and its weather.
+  function ahead() {
+    const date = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: data.time_zone }).format(iso ? new Date(iso) : new Date());
+    const days = Math.round((Date.parse(date(data.starts)) - Date.parse(date())) / 864e5);
+    const box = (label, iso, whole) => el("div", {}, el("span", {}, label), el("b", {}, show(new Date(iso), { weekday: "long" })),
+      el("div", {}, show(new Date(iso), { month: "long", day: "numeric" }) + (whole ? "" : ` at ${hm(iso)}`)));
+    const out = [el("p", { class: "soft count" }, days > 1 ? `${days} days to go` : days === 1 ? "See you tomorrow" : "See you today"),
+      el("div", { class: "rule two" }, box("Arriving", data.starts, fromStart(data.starts) === day(data.starts)), box("Leaving", data.expires, toEnd(data.expires) === day(data.expires)))];
+    for (const r of data.rest || []) {
+      const two = r.candles.length === 1 && r.ends;
+      out.push(el("div", { class: "rule rest" }, el("div", { class: "line" }, el("b", {}, r.kind), el("span", { dir: "auto" }, r.name)),
+        two ? el("div", { class: "lights" }, el("div", {}, el("span", {}, `Candle lighting ${show(new Date(r.candles[0]), { weekday: "long" })}`), clockText(hm(r.candles[0]))),
+          el("div", {}, el("span", {}, `${r.last} ends`), clockText(hm(r.ends))))
+          : el("div", {}, ...r.candles.map((c) => el("div", { class: "line" }, el("span", {}, `Candle lighting, ${day(c)}`), el("strong", {}, hm(c)))),
+            r.ends ? el("div", { class: "line" }, el("span", {}, `${r.last} ends, ${day(r.ends)}`), el("strong", {}, hm(r.ends))) : null)));
+    }
+    const w = data.weather;
+    if (w) out.push(el("div", { class: "rule" }, el("div", { class: "line" }, el("b", {}, "Weather for your stay")),
+      w.days.length ? el("div", { class: "sky" }, ...w.days.map((d) => el("div", { class: "line" },
+        el("span", {}, new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d.date + "T12:00Z"))),
+        el("span", {}, el("span", { class: "soft" }, (SKY[d.state] || words(d.state || "")) + "  "), el("strong", {}, [d.high, d.low].filter(num).map(deg).join(" / ")))))) : null,
+      w.days.length && w.days.at(-1).date >= date(data.expires) ? null : el("p", { class: "soft" }, w.days.length ? "The rest of the forecast shows here closer to the day." : "The forecast shows here a few days before you arrive.")));
+    return out;
+  }
+
   function draw() {
     const focus = document.activeElement && document.activeElement.id;
     const active = data.status === "active";
@@ -390,10 +431,11 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
     const guest = (data.guest || "").replace(/^the\s+(?=\S)/i, "");
     $("hello").textContent = active ? `Welcome ${guest}` : data.status === "upcoming" ? `See you soon ${guest}` : "This link has ended";
     $("sub").hidden = active;
-    $("sub").textContent = data.status === "upcoming" ? `Everything for your stay opens here on ${when(data.starts)}.` : active ? "" : "If you're still staying, ask your host for a new one.";
-    $("now").hidden = !active;
+    $("sub").textContent = data.status === "upcoming" ? `The lights, heat and everything else open here on ${fromStart(data.starts)}.` : active ? "" : "If you're still staying, ask your host for a new one.";
+    const soon = data.status === "upcoming";
+    $("now").hidden = !active && !soon;
     tick();
-    const info = (active && data.info) || [];
+    const info = data.info || [];
     const first = info.findIndex((i) => i.heading), top = first < 0 ? info : info.slice(0, first);
     const big = top.filter((i) => i.label && /^\d{1,2}:\d\d/.test(i.value)), rows = top.filter((i) => i.label && !big.includes(i));
     const line = (i) => el("div", { class: "line" }, el("b", {}, i.label), el("span", { dir: "auto" }, i.value));
@@ -408,7 +450,7 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
     $("rows").hidden = !rows.length;
     $("rows").replaceChildren(...rows.map(line));
 
-    const out = [];
+    const out = soon ? ahead() : [];
     if (active) {
       if (data.welcome) out.push(...section("home", "Good to know", "", note(data.welcome)));
       const groups = [["Door", "lock", ["lock"]], ["Climate", "climate", ["climate"]], ["Lights", "light", ["light"]], ["Music", "music", ["media_player"]], ["Cleaning", "vacuum", ["vacuum"]], ["More", "more", ["switch", "sensor", "binary_sensor"]]];
@@ -430,7 +472,7 @@ dialog .plain{width:100%;min-height:48px;font-weight:600;color:var(--accent)}
     }
     $("list").replaceChildren(...out);
     $("end").hidden = data.status === "ended";
-    if (data.expires) $("until").textContent = when(data.expires);
+    if (data.expires) $("until").textContent = toEnd(data.expires);
     offer();
     document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).backgroundColor;
     if (focus && $(focus)) $(focus).focus({ preventScroll: true });

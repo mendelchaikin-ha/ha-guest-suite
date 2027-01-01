@@ -1,6 +1,7 @@
 {
   "domain": "guest_suite",
   "name": "Guest Suite",
+  "after_dependencies": ["jewish_calendar"],
   "codeowners": ["@mendelchaikin-ha"],
   "config_flow": true,
   "dependencies": ["calendar", "frontend", "http"],
@@ -10,5 +11,5 @@
   "issue_tracker": "https://github.com/mendelchaikin-ha/ha-guest-suite/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.3.0"
+  "version": "1.4.0"
 }
